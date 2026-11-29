@@ -1,5 +1,7 @@
 # Hello Fairy Universal
 
+**Developed by Kusheev Sergei.**
+
 Independent Home Assistant Bluetooth Low Energy integration for Hello Fairy-compatible light controllers.
 
 **Clean-room implementation:** all Python source in this repository was written independently. It does not contain code, graphics, GIFs, proprietary scene databases or binaries taken from the manufacturer's APK or from the earlier third-party integration. Protocol byte layouts and response fields are treated as interoperability facts, not software source to copy.
@@ -29,6 +31,8 @@ Other product families are recognized as generic controllers until their packet 
 **Note:** This is an early implementation; automated pure-Python protocol tests are provided, but physical hardware compatibility with particular firmware versions still requires validation. Do not delete an existing working Home Assistant integration until the replacement has been tested. Replacing a repository does not automatically migrate HACS installations.
 
 ## License
+
+Copyright (c) 2026 Kusheev Sergei.
 
 The original source code of this project is licensed under the [MIT License](LICENSE).
 
