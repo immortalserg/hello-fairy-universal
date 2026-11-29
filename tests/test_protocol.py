@@ -44,12 +44,19 @@ class ProtocolTest(unittest.TestCase):
                 protocol.countdown_command(duration, False)
 
     def test_music(self):
-        payload = bytes.fromhex("0331320064007803e8")
+        payload = bytes.fromhex("03313203e8007803e8")
         self.assertEqual(protocol.validate(protocol.music_command(3, True, 50, 100, 120, 1000)), (3, payload))
         status = protocol.parse_status(protocol.packet(1, bytes((0,0,0,1)) + payload))
         self.assertEqual((status.music_mode, status.music_auto, status.sensitivity), (3, True, 50))
         with self.assertRaises(ValueError):
             protocol.music_command(16, False, 50, 100, 120, 1000)
+
+    def test_hsv_brightness_scale(self):
+        for percent in (1, 15, 50, 100):
+            payload = protocol.validate(protocol.hsv_command(120, 1000, percent))[1]
+            self.assertEqual(int.from_bytes(payload[-2:], "big"), percent * 10)
+            status = protocol.parse_status(protocol.packet(1, bytes((0,0,0,1)) + payload))
+            self.assertEqual(status.brightness, percent)
 
     def test_speed(self):
         self.assertEqual(protocol.speed_command(), bytes.fromhex("aa0c00b6"))

@@ -69,7 +69,7 @@ def hsv_command(hue: int, saturation: int, brightness_percent: int) -> bytes:
         bytes((1,))
         + hue.to_bytes(2, "big")
         + saturation.to_bytes(2, "big")
-        + brightness_percent.to_bytes(2, "big")
+        + (brightness_percent * 10).to_bytes(2, "big")
     )
     return packet(0x03, payload)
 
@@ -134,7 +134,7 @@ def parse_status(raw: bytes) -> LightStatus | None:
             return None
         return LightStatus(on=bool(payload[3]), mode=3,
             music_mode=payload[5] >> 4, music_auto=bool(payload[5] & 15),
-            sensitivity=payload[6], brightness=int.from_bytes(payload[7:9], "big"),
+            sensitivity=payload[6], brightness=round(int.from_bytes(payload[7:9], "big") / 10),
             hue=int.from_bytes(payload[9:11], "big"),
             saturation=int.from_bytes(payload[11:13], "big"))
     return LightStatus(on=bool(payload[3]), mode=mode)
@@ -209,4 +209,4 @@ def music_command(mode: int, auto: bool, sensitivity: int, brightness: int, hue:
     if type(auto) is not bool:
         raise ValueError("Auto must be boolean")
     return packet(3, bytes((3, mode * 16 + int(auto), sensitivity)) +
-                  b"".join(v.to_bytes(2, "big") for v in (brightness, hue, saturation)))
+                  b"".join(v.to_bytes(2, "big") for v in (brightness * 10, hue, saturation)))
