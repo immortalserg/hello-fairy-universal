@@ -22,3 +22,51 @@ set_countdown:
       required: true
       selector:
         boolean:
+
+set_music:
+  name: Set experimental music mode
+  description: Test music settings on a compatible curtain. Supported mode IDs are not yet verified.
+  fields:
+    address:
+      required: true
+      selector:
+        text:
+    mode:
+      required: true
+      selector:
+        number:
+          min: 0
+          max: 15
+          mode: box
+    auto:
+      default: false
+      selector:
+        boolean:
+    sensitivity:
+      default: 50
+      selector:
+        number:
+          min: 0
+          max: 100
+    brightness:
+      default: 100
+      selector:
+        number:
+          min: 0
+          max: 100
+    hue:
+      default: 0
+      selector:
+        number:
+          min: 0
+          max: 359
+    saturation:
+      default: 1000
+      selector:
+        number:
+          min: 0
+          max: 1000
+    experimental_confirmation:
+      required: true
+      selector:
+        boolean:

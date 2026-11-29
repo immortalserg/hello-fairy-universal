@@ -2,14 +2,14 @@
 import voluptuous as vol
 from homeassistant.exceptions import HomeAssistantError
 from .const import DOMAIN
-from .protocol import countdown_command
+from .protocol import countdown_command, music_command
 from .models import describe
 
 def async_register_services(hass):
     if hass.services.has_service(DOMAIN, "set_countdown"):
         return
 
-    async def handle(call):
+    def get_coordinator(call):
         address = call.data["address"].upper()
         entry = next((e for e in hass.config_entries.async_entries(DOMAIN)
                       if str(e.data.get("address", "")).upper() == address), None)
@@ -17,11 +17,31 @@ def async_register_services(hass):
         data = coordinator.data if coordinator else None
         if not data or not coordinator.last_update_success or not describe(data.identity).supports_curtain_presets:
             raise HomeAssistantError("Compatible connected curtain required")
+        return coordinator
+
+    async def handle(call):
+        coordinator = get_coordinator(call)
         await coordinator.command(countdown_command(call.data["seconds"], call.data["turn_on"]))
 
     hass.services.async_register(DOMAIN, "set_countdown", handle, schema=vol.Schema({
         vol.Required("address"): str,
         vol.Required("seconds"): vol.All(int, vol.Range(min=1, max=86400)),
         vol.Required("turn_on"): bool,
+        vol.Required("experimental_confirmation"): vol.All(bool, vol.In([True])),
+    }))
+
+    async def music(call):
+        coordinator = get_coordinator(call)
+        d = call.data
+        await coordinator.command(music_command(d["mode"], d["auto"], d["sensitivity"], d["brightness"], d["hue"], d["saturation"]))
+
+    hass.services.async_register(DOMAIN, "set_music", music, schema=vol.Schema({
+        vol.Required("address"): str,
+        vol.Required("mode"): vol.All(int, vol.Range(min=0, max=15)),
+        vol.Optional("auto", default=False): bool,
+        vol.Optional("sensitivity", default=50): vol.All(int, vol.Range(min=0, max=100)),
+        vol.Optional("brightness", default=100): vol.All(int, vol.Range(min=0, max=100)),
+        vol.Optional("hue", default=0): vol.All(int, vol.Range(min=0, max=359)),
+        vol.Optional("saturation", default=1000): vol.All(int, vol.Range(min=0, max=1000)),
         vol.Required("experimental_confirmation"): vol.All(bool, vol.In([True])),
     }))
