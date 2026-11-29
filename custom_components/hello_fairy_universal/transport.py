@@ -109,7 +109,17 @@ async def transact(
                             raise TimeoutError("Text capability not confirmed")
                     await asyncio.sleep(0.35 if raw[1] != 0xDA else 0.30)
             else:
+                if write_command[1] == 0xD8:
+                    await send(packet(0))
+                    fresh = await await_reply(parse_identity)
+                    if not isinstance(fresh, DeviceIdentity) or not describe(fresh).supports_curtain_presets or fresh.firmware != "4.7.2":
+                        raise ConnectionError("Catalog requires verified curtain firmware")
+                    known_identity = fresh
                 await send(write_command)
+                if write_command[1] == 0xD8:
+                    ack = await await_reply(lambda frame: 1 if validate(frame) == validate(write_command) else None)
+                    if ack is None:
+                        raise TimeoutError("Image selection not confirmed")
                 if write_command[1] in (0xE0, 0x0F):
                     reply = await await_reply(lambda frame: parse_setting(frame, write_command[1]))
                     if reply != write_command[3]:

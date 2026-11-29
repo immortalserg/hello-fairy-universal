@@ -51,5 +51,6 @@ async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
             hass.services.async_remove(DOMAIN, "set_music")
             hass.services.async_remove(DOMAIN, "preview_image")
             hass.services.async_remove(DOMAIN, "show_text")
+            hass.services.async_remove(DOMAIN, "select_image")
         return True
     return False
