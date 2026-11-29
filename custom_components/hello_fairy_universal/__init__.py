@@ -9,6 +9,7 @@ from homeassistant.exceptions import ConfigEntryNotReady
 
 from .const import DOMAIN
 from .coordinator import FairyCoordinator
+from .frontend import async_register_card
 
 PLATFORMS = [Platform.LIGHT, Platform.SENSOR, Platform.NUMBER]
 
@@ -21,6 +22,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
             raise ConfigEntryNotReady(
                 "The original Hello Fairy integration already manages this device"
             )
+    await async_register_card(hass)
     coordinator = FairyCoordinator(hass, entry)
     entry.runtime_data = coordinator
     entry.async_on_unload(

@@ -52,6 +52,18 @@ class FairyLight(CoordinatorEntity[FairyCoordinator], LightEntity):
         )
 
     @property
+    def extra_state_attributes(self) -> dict:
+        identity = self.coordinator.data.identity if self.coordinator.data else None
+        if identity is None:
+            return {}
+        return {
+            "model": describe(identity).label,
+            "firmware": identity.firmware,
+            "matrix_dimensions": f"{identity.columns}×{identity.rows}",
+            "led_count": identity.led_count,
+        }
+
+    @property
     def available(self) -> bool:
         return (
             super().available

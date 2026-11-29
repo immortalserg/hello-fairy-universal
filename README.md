@@ -33,3 +33,19 @@ Other product families are recognized as generic controllers until their packet 
 The original source code of this project is licensed under the [MIT License](LICENSE).
 
 This license does not cover third-party software, manufacturer assets or trademarks. Please respect applicable manufacturer terms when using the devices.
+
+## Lovelace card
+
+After integration setup, add a dashboard resource of type JavaScript module:
+
+`/hello_fairy_universal/hello-fairy-card.js`
+
+Add the Hello Fairy Universal card from the card picker or use:
+
+```yaml
+type: custom:hello-fairy-card
+entity: light.your_curtain
+matrix_editor: true
+```
+
+The optional pixel editor is local only: it can paint, clear and export a 20×20 JSON pattern, but cannot upload to the controller yet. Effect names are currently numeric placeholders.

@@ -1,0 +1,122 @@
+class HelloFairyCard extends HTMLElement {
+  constructor() {
+    super();
+    this.attachShadow({mode: "open"});
+    this.pixels = Array(400).fill("#000000");
+    this.paint = "#ff0000";
+  }
+  setConfig(config) {
+    if (!config.entity) throw new Error("Select a light entity");
+    this.config = config;
+    this.render();
+  }
+  set hass(value) {
+    this._hass = value;
+    if (!this.shadowRoot.querySelector("ha-card")) this.render();
+    this.update();
+  }
+  getCardSize() { return 5; }
+  static getStubConfig(hass) {
+    return {entity: Object.keys(hass.states).find(k => k.startsWith("light.")) || ""};
+  }
+  static getConfigElement() { return document.createElement("hello-fairy-card-editor"); }
+  async call(service, data = {}) {
+    try {
+      await this._hass.callService("light", service, {entity_id: this.config.entity, ...data});
+      this.shadowRoot.querySelector(".error").textContent = "";
+    } catch (e) { this.shadowRoot.querySelector(".error").textContent = e.message || String(e); }
+  }
+  render() {
+    if (!this.config) return;
+    this.shadowRoot.innerHTML = `<ha-card><style>
+      :host {display:block} .body {padding:16px;display:grid;gap:14px}
+      .top,.line {display:flex;align-items:center;gap:10px} .top strong {flex:1;font-size:18px}
+      button,select,input {font:inherit} button,select {border:1px solid var(--divider-color);border-radius:9px;padding:9px;background:var(--card-background-color);color:var(--primary-text-color)}
+      button {cursor:pointer} button:disabled,select:disabled,input:disabled {opacity:.45;cursor:default}
+      select,input[type=range] {flex:1;min-width:0} input[type=range] {accent-color:var(--primary-color)}
+      .meta,.error,.hint {font-size:12px;color:var(--secondary-text-color)} .error {color:var(--error-color)}
+      canvas {width:100%;max-width:320px;aspect-ratio:1;image-rendering:pixelated;touch-action:none;background:#000;display:block;margin:auto}
+      details summary {cursor:pointer} .on {color:var(--primary-color)}
+    </style><div class="body">
+      <div class="top"><strong class="name"></strong><button class="power" aria-label="Power"><ha-icon icon="mdi:power"></ha-icon></button></div>
+      <div class="meta"></div>
+      <div class="line"><ha-icon icon="mdi:brightness-6"></ha-icon><input class="brightness" aria-label="Brightness" type="range" min="1" max="100"><span class="percent"></span></div>
+      <div class="line"><label>RGB <input class="color" type="color" aria-label="Light color"></label></div>
+      <div class="line scenes"><button class="prev" aria-label="Previous effect">‹</button><select class="effects" aria-label="Effect"></select><button class="next" aria-label="Next effect">›</button></div>
+      <details class="drawing"><summary>20 × 20 · Pixel editor</summary><p class="hint">Local drawing preview only. Sending to the controller is not implemented.</p><div class="line"><input class="brush" type="color" value="#ff0000" aria-label="Brush color"><button class="clear">Clear</button><button class="export">Export JSON</button></div><canvas width="20" height="20"></canvas></details>
+      <div class="error" role="alert"></div>
+    </div></ha-card>`;
+    const q = s => this.shadowRoot.querySelector(s);
+    q(".power").onclick = () => this.call(this.state?.state === "on" ? "turn_off" : "turn_on");
+    q(".brightness").oninput = e => q(".percent").textContent = e.target.value + "%";
+    q(".brightness").onchange = e => this.call("turn_on", {brightness_pct: Number(e.target.value)});
+    q(".color").onchange = e => {const h=e.target.value; this.call("turn_on",{rgb_color:[1,3,5].map(i=>parseInt(h.slice(i,i+2),16))});};
+    q(".effects").onchange = e => {if(e.target.value) this.call("turn_on",{effect:e.target.value});};
+    for(const [selector,delta] of [[".prev",-1],[".next",1]]) q(selector).onclick=()=>{
+      const list=this.state?.attributes.effect_list || [];
+      if(!list.length)return;
+      const i=list.indexOf(this.state.attributes.effect);
+      this.call("turn_on",{effect:list[i<0?(delta>0?0:list.length-1):(i+delta+list.length)%list.length]});
+    };
+    q(".brush").oninput=e=>this.paint=e.target.value;
+    q(".clear").onclick=()=>{this.pixels.fill("#000000");this.draw();};
+    q(".export").onclick=()=>{
+      const url=URL.createObjectURL(new Blob([JSON.stringify({width:20,height:20,pixels:this.pixels})],{type:"application/json"}));
+      const a=document.createElement("a");a.href=url;a.download="hello-fairy-pattern.json";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+    };
+    const canvas=q("canvas");
+    const paint=e=>{const rect=canvas.getBoundingClientRect();const x=Math.floor((e.clientX-rect.left)*20/rect.width),y=Math.floor((e.clientY-rect.top)*20/rect.height);if(x>=0&&x<20&&y>=0&&y<20){this.pixels[y*20+x]=this.paint;this.draw();}};
+    canvas.onpointerdown=e=>{canvas.setPointerCapture(e.pointerId);paint(e);};
+    canvas.onpointermove=e=>{if(canvas.hasPointerCapture(e.pointerId))paint(e);};
+    this.draw();this.update();
+  }
+  draw() {
+    const ctx=this.shadowRoot.querySelector("canvas")?.getContext("2d");
+    if(!ctx)return;
+    this.pixels.forEach((color,i)=>{ctx.fillStyle=color;ctx.fillRect(i%20,Math.floor(i/20),1,1);});
+  }
+  update() {
+    if(!this.config||!this._hass||!this.shadowRoot.querySelector("ha-card"))return;
+    const q=s=>this.shadowRoot.querySelector(s);
+    const state=this.state=this._hass.states[this.config.entity];
+    const a=state?.attributes||{};
+    const available=!!state&&!["unknown","unavailable"].includes(state.state);
+    q(".name").textContent=this.config.name||a.friendly_name||this.config.entity;
+    const meta=[a.model,a.firmware,a.matrix_dimensions].filter(Boolean);
+    for(const key of ["model_entity","firmware_entity","matrix_entity"]){const v=this._hass.states[this.config[key]]?.state;if(v&&!["unknown","unavailable"].includes(v))meta.push(v);}
+    q(".meta").textContent=available?[...new Set(meta)].join(" · "):"Unavailable";
+    q(".power").classList.toggle("on",state?.state==="on");
+    q(".power").setAttribute("aria-pressed",String(state?.state==="on"));
+    const pct=Math.round((a.brightness??255)*100/255);
+    if(this.shadowRoot.activeElement!==q(".brightness")){q(".brightness").value=pct;q(".percent").textContent=pct+"%";}
+    if(Array.isArray(a.rgb_color)&&this.shadowRoot.activeElement!==q(".color"))q(".color").value="#"+a.rgb_color.map(v=>Math.round(v).toString(16).padStart(2,"0")).join("");
+    const list=Array.isArray(a.effect_list)?a.effect_list:[];
+    const select=q(".effects");
+    const signature=JSON.stringify(list);
+    if(select.dataset.signature!==signature){select.replaceChildren(new Option("Select effect",""),...list.map(v=>new Option(v,v)));select.dataset.signature=signature;}
+    select.value=list.includes(a.effect)?a.effect:"";
+    q(".scenes").hidden=!list.length;
+    q(".drawing").hidden=!(this.config.matrix_editor===true || a.matrix_dimensions==="20×20" || this._hass.states[this.config.matrix_entity]?.state==="20×20");
+    for(const s of [".power",".brightness",".color",".effects",".prev",".next"])q(s).disabled=!available;
+  }
+}
+class HelloFairyCardEditor extends HTMLElement {
+  setConfig(config){this.config=config;this.render();}
+  set hass(hass){this._hass=hass;this.render();}
+  render(){
+    if(!this.config||!this._hass)return;
+    if(!this.form){
+      this.form=document.createElement("ha-form");
+      this.form.addEventListener("value-changed",e=>{this.config=e.detail.value;this.dispatchEvent(new CustomEvent("config-changed",{detail:{config:this.config},bubbles:true,composed:true}));});
+      this.append(this.form);
+    }
+    this.form.hass=this._hass;
+    this.form.schema=[{name:"entity",required:true,selector:{entity:{domain:"light"}}},{name:"name",selector:{text:{}}},...["model_entity","firmware_entity","matrix_entity"].map(name=>({name,selector:{entity:{domain:"sensor"}}})),{name:"matrix_editor",selector:{boolean:{}}}];
+    this.form.data=this.config;
+    this.form.computeLabel=s=>({entity:"Light",name:"Card title",model_entity:"Model sensor",firmware_entity:"Firmware sensor",matrix_entity:"Matrix sensor",matrix_editor:"Show 20×20 local editor"})[s.name];
+  }
+}
+if(!customElements.get("hello-fairy-card"))customElements.define("hello-fairy-card",HelloFairyCard);
+if(!customElements.get("hello-fairy-card-editor"))customElements.define("hello-fairy-card-editor",HelloFairyCardEditor);
+window.customCards=window.customCards||[];
+if(!window.customCards.some(c=>c.type==="hello-fairy-card"))window.customCards.push({type:"hello-fairy-card",name:"Hello Fairy Universal",description:"Light and curtain controls with local pixel editor",preview:true});
