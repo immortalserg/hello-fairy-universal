@@ -43,7 +43,7 @@ class HelloFairyCard extends HTMLElement {
       <div class="line"><ha-icon icon="mdi:brightness-6"></ha-icon><input class="brightness" aria-label="Brightness" type="range" min="1" max="100"><span class="percent"></span></div>
       <div class="line"><label>RGB <input class="color" type="color" aria-label="Light color"></label></div>
       <div class="line scenes"><button class="prev" aria-label="Previous effect">‹</button><select class="effects" aria-label="Effect"></select><button class="next" aria-label="Next effect">›</button></div>
-      <div class="line speed-row"><ha-icon icon="mdi:speedometer"></ha-icon><input class="speed" type="range" min="0" max="100" aria-label="Animation speed"><span class="speed-value"></span></div><details class="drawing"><summary>20 × 20 · Pixel editor</summary><p class="hint">Experimental BLE preview. Requires the Bluetooth address in card settings.</p><div class="line"><input class="brush" type="color" value="#ff0000" aria-label="Brush color"><button class="clear">Clear</button><button class="export">Export JSON</button><button class="import">Import JSON</button><button class="image-import">Import image</button><input class="image-file" type="file" accept="image/png,image/jpeg,image/webp" hidden><input class="file" type="file" accept=".json,application/json" hidden></div><canvas width="20" height="20"></canvas><button class="send-image">Send to device (experimental)</button></details>
+      <div class="line speed-row"><ha-icon icon="mdi:speedometer"></ha-icon><input class="speed" type="range" min="0" max="100" aria-label="Animation speed"><span class="speed-value"></span></div><details class="drawing"><summary>20 × 20 · Pixel editor</summary><p class="hint">Matrix upload temporarily disabled because it can freeze the controller.</p><div class="line"><input class="brush" type="color" value="#ff0000" aria-label="Brush color"><button class="clear">Clear</button><button class="export">Export JSON</button><button class="import">Import JSON</button><button class="image-import">Import image</button><input class="image-file" type="file" accept="image/png,image/jpeg,image/webp" hidden><input class="file" type="file" accept=".json,application/json" hidden></div><canvas width="20" height="20"></canvas><button class="send-image" disabled>Upload temporarily disabled</button></details>
       <div class="error" role="alert"></div>
     </div></ha-card>`;
     const q = s => this.shadowRoot.querySelector(s);
@@ -59,7 +59,7 @@ class HelloFairyCard extends HTMLElement {
       this.call("turn_on",{effect:list[i<0?(delta>0?0:list.length-1):(i+delta+list.length)%list.length]});
     };
     q(".speed").oninput=e=>q(".speed-value").textContent=e.target.value+"%";
-    q(".speed").onchange=async e=>{try{await this._hass.callService("number","set_value",{entity_id:this.config.speed_entity,value:Number(e.target.value)});}catch(err){q(".error").textContent=String(err);}};
+    q(".speed").onchange=async e=>{try{await this._hass.callService("number","set_value",{entity_id:this.config.speed_entity,value:Number(e.target.value)});}catch(err){q(".error").textContent=err?.message||err?.error||JSON.stringify(err)||String(err);}};
     q(".brush").oninput=e=>this.paint=e.target.value;
     q(".clear").onclick=()=>{this.pixels.fill("#000000");this.draw();};
     q(".export").onclick=()=>{

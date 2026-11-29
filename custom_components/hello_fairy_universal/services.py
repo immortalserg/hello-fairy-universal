@@ -47,10 +47,7 @@ def async_register_services(hass):
     }))
 
     async def preview(call):
-        from .pixels import Pattern, preview_frames
-        coordinator = get_coordinator(call)
-        pattern = Pattern.from_json({"width": 20, "height": 20, "pixels": call.data["pixels"]})
-        await coordinator.command(preview_frames(pattern, call.data["brightness"]))
+        raise HomeAssistantError("Matrix upload disabled: controller freeze reported. Power cycle the curtain if necessary.")
 
     hass.services.async_register(DOMAIN, "preview_image", preview, schema=vol.Schema({
         vol.Required("address"): str,
