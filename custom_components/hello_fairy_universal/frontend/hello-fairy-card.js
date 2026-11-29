@@ -9,6 +9,7 @@ class HelloFairyCard extends HTMLElement {
   setConfig(config) {
     if (!config.entity) throw new Error("Select a light entity");
     this.config = config;
+    this.galleryGroup=null;
     this.render();
   }
   set hass(value) {
@@ -33,7 +34,7 @@ class HelloFairyCard extends HTMLElement {
       :host {display:block} .body {padding:16px;display:grid;gap:14px}
       .top,.line {display:flex;align-items:center;gap:10px} .top strong {flex:1;font-size:18px}
       button,select,input {font:inherit} button,select {border:1px solid var(--divider-color);border-radius:9px;padding:9px;background:var(--card-background-color);color:var(--primary-text-color)}
-      .catalog-directions button,.text-modes button {min-width:0;padding:9px 0;width:100%} .font-weight button {flex:1;min-width:0} button {cursor:pointer} button:disabled,select:disabled,input:disabled {opacity:.45;cursor:default}
+      .catalog-directions button,.text-modes button {min-width:0;padding:9px 0;width:100%} .font-weight button {flex:1;min-width:0} .gallery-grid {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px} .gallery-grid button {display:grid;justify-items:center;align-content:center;gap:6px;min-height:90px;min-width:0;overflow-wrap:anywhere} .gallery-grid .symbol {font-size:36px;line-height:1.2} button {cursor:pointer} button:disabled,select:disabled,input:disabled {opacity:.45;cursor:default}
       select,input[type=range] {flex:1;min-width:0} input[type=range] {accent-color:var(--primary-color)}
       [hidden] {display:none!important} .meta,.error,.hint {font-size:12px;color:var(--secondary-text-color)} .error {color:var(--error-color)}
       canvas {width:100%;max-width:320px;aspect-ratio:1;image-rendering:pixelated;touch-action:none;background:#000;display:block;margin:auto}
@@ -43,6 +44,7 @@ class HelloFairyCard extends HTMLElement {
       <div class="meta"></div>
       <div class="line"><ha-icon icon="mdi:brightness-6"></ha-icon><input class="brightness" aria-label="Brightness" type="range" min="1" max="100"><span class="percent"></span></div>
       <div class="line"><label>RGB <input class="color" type="color" aria-label="Light color"></label></div>
+      <div class="gallery" hidden><div class="line gallery-nav" hidden><button class="gallery-back">‹</button><strong class="gallery-title"></strong></div><div class="gallery-grid"></div></div>
       <div class="line scenes"><button class="prev" aria-label="Previous effect">‹</button><select class="effects" aria-label="Effect"></select><button class="next" aria-label="Next effect">›</button></div>
       <div class="line speed-row"><ha-icon icon="mdi:speedometer"></ha-icon><input class="speed" type="range" min="0" max="100" aria-label="Animation speed" value="50"><span class="speed-value">50%</span></div><div class="catalog-directions" hidden style="display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px;width:100%"><button data-dir="right">→</button><button data-dir="left">←</button><button data-dir="down">↓</button><button data-dir="up">↑</button><button data-dir="flash">✧</button><button data-dir="fixed">📌</button></div><details class="drawing"><summary>20 × 20 · Pixel editor</summary><p class="hint">Experimental full image upload. Colors are reduced to the controller palette.</p><div class="line"><input class="brush" type="color" value="#ff0000" aria-label="Brush color"><button class="clear">Clear</button><button class="export">Export JSON</button><button class="import">Import JSON</button><button class="image-import">Import image</button><input class="image-file" type="file" accept="image/png,image/jpeg,image/webp" hidden><input class="file" type="file" accept=".json,application/json" hidden></div><canvas width="20" height="20"></canvas><button class="send-image">Send image (experimental)</button></details><details class="text-editor"><summary>Scrolling text (experimental)</summary><input class="text-message" maxlength="32" value="HELLO"><div class="line font-weight"><button data-weight="normal" aria-pressed="true">Normal</button><button data-weight="bold" aria-pressed="false"><strong>Bold</strong></button></div><div class="text-modes" style="display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:5px;width:100%"><button data-text-mode="4">→</button><button data-text-mode="3">←</button><button data-text-mode="2">↓</button><button data-text-mode="1">↑</button><button data-text-mode="5">✧</button><button data-text-mode="0">📌</button></div><label>Speed <input class="text-speed" type="range" min="0" max="100" value="50"></label><label>Text color <input class="text-color" type="color" value="#ffffff"></label><label>Background <input class="text-bg" type="color" value="#000000"></label><button class="send-text">Send text</button></details>
       <div class="error" role="alert"></div>
@@ -61,6 +63,25 @@ class HelloFairyCard extends HTMLElement {
       }
     };
     q(".effects").onchange=e=>chooseEffect(e.target.value);
+    q(".gallery-back").onclick=()=>{this.galleryGroup=null;this.update();};
+    this.renderGallery=(images)=>{
+      const grid=q(".gallery-grid"), group=this.galleryGroup;
+      const icons=["🎅","🎃","🥚","❤️","🦃","☘️","🚩","🎭","🌙","👪","👪","🐾","🔬","🎆","🏪"];
+      const items=group?images.filter(v=>v.group===group):images.filter((v,i,a)=>a.findIndex(x=>x.group===v.group)===i);
+      const signature=JSON.stringify([group,items.map(v=>v.key),this.catalogEffect]);
+      if(grid.dataset.signature===signature)return;
+      grid.dataset.signature=signature;
+      q(".gallery-nav").hidden=!group;
+      q(".gallery-title").textContent=items[0]?.category||"";
+      grid.replaceChildren(...items.map(v=>{
+        const b=document.createElement("button"), symbol=document.createElement("span"), label=document.createElement("span");
+        symbol.className="symbol";symbol.textContent=group?(v.frames>1?"▶":"▦"):icons[v.group-1]||"✦";
+        label.textContent=group?v.name:v.category;b.append(symbol,label);
+        b.classList.toggle("on",group&&this.catalogEffect===v.key);
+        b.onclick=()=>{if(group){chooseEffect("image:"+v.key);}else{this.galleryGroup=v.group;this.update();}};
+        return b;
+      }));
+    };
     for(const [selector,delta] of [[".prev",-1],[".next",1]])q(selector).onclick=()=>{
       const list=Array.from(q(".effects").options).map(o=>o.value).filter(Boolean);
       if(!list.length)return;
@@ -172,7 +193,7 @@ class HelloFairyCard extends HTMLElement {
     q(".name").textContent=this.config.name||a.friendly_name||this.config.entity;
     const meta=[a.model,a.firmware,a.matrix_dimensions].filter(Boolean);
     for(const key of ["model_entity","firmware_entity","matrix_entity"]){const v=this._hass.states[this.config[key]]?.state;if(v&&!["unknown","unavailable"].includes(v))meta.push(v);}
-    q(".meta").textContent=available?[...new Set(meta),"Card 0.1.23"].join(" · "):"Unavailable";
+    q(".meta").textContent=available?[...new Set(meta),"Card 0.1.24"].join(" · "):"Unavailable";
     q(".power").classList.toggle("on",state?.state==="on");
     q(".power").setAttribute("aria-pressed",String(state?.state==="on"));
     const pct=Math.round((a.brightness??255)*100/255);
@@ -186,12 +207,15 @@ class HelloFairyCard extends HTMLElement {
     const signature=JSON.stringify([list,images]);
     if(select.dataset.signature!==signature){select.replaceChildren(new Option("Select effect",""),...list.map(v=>new Option(v,v)),...Array.from(new Set(images.map(v=>v.category))).map(category=>{const group=document.createElement("optgroup");group.label=category;group.append(...images.filter(v=>v.category===category).map(v=>new Option(v.name,"image:"+v.key)));return group;}));select.dataset.signature=signature;}
     select.value=this.catalogEffect?"image:"+this.catalogEffect:list.includes(a.effect)?a.effect:"";
-    q(".scenes").hidden=!list.length&&!images.length;
+    const gallery=this.config.effect_view==="gallery"&&images.length>0;
+    q(".gallery").hidden=!gallery;
+    q(".scenes").hidden=gallery||(!list.length&&!images.length);
+    if(gallery)this.renderGallery(images);
     const speed=this._hass.states[this.config.speed_entity];
-    q(".speed-row").hidden=!this.catalogEffect&&(!speed||!Number.isFinite(Number(speed.state)));
+    q(".speed-row").hidden=(gallery&&!this.galleryGroup)||!this.catalogEffect&&(!speed||!Number.isFinite(Number(speed.state)));
     if(!this.catalogEffect&&speed&&this.shadowRoot.activeElement!==q(".speed")){q(".speed").value=Number(speed.state);q(".speed-value").textContent=speed.state+"%";}
     q(".speed").disabled=!available||q(".speed-row").hidden;
-    q(".catalog-directions").hidden=!available||!HF_IMAGE_CATALOG.some(v=>v.key===this.catalogEffect&&v.frames===1);
+    q(".catalog-directions").hidden=(gallery&&!this.galleryGroup)||!available||!HF_IMAGE_CATALOG.some(v=>v.key===this.catalogEffect&&v.frames===1);
     q(".drawing").hidden=!(this.config.matrix_editor===true || a.matrix_dimensions==="20×20" || this._hass.states[this.config.matrix_entity]?.state==="20×20");
     for(const s of [".power",".brightness",".color",".effects",".prev",".next"])q(s).disabled=!available;
   }
@@ -207,9 +231,9 @@ class HelloFairyCardEditor extends HTMLElement {
       this.append(this.form);
     }
     this.form.hass=this._hass;
-    this.form.schema=[{name:"entity",required:true,selector:{entity:{domain:"light"}}},{name:"name",selector:{text:{}}},...["model_entity","firmware_entity","matrix_entity"].map(name=>({name,selector:{entity:{domain:"sensor"}}})),{name:"speed_entity",selector:{entity:{domain:"number"}}},{name:"matrix_editor",selector:{boolean:{}}},{name:"address",selector:{text:{}}}];
+    this.form.schema=[{name:"entity",required:true,selector:{entity:{domain:"light"}}},{name:"name",selector:{text:{}}},...["model_entity","firmware_entity","matrix_entity"].map(name=>({name,selector:{entity:{domain:"sensor"}}})),{name:"speed_entity",selector:{entity:{domain:"number"}}},{name:"effect_view",selector:{select:{options:[{value:"list",label:"List"},{value:"gallery",label:"Gallery"}]}}},{name:"matrix_editor",selector:{boolean:{}}},{name:"address",selector:{text:{}}}];
     this.form.data=this.config;
-    this.form.computeLabel=s=>({entity:"Light",name:"Card title",model_entity:"Model sensor",firmware_entity:"Firmware sensor",matrix_entity:"Matrix sensor",speed_entity:"Animation speed",matrix_editor:"Show 20×20 local editor",address:"Bluetooth address"})[s.name];
+    this.form.computeLabel=s=>({entity:"Light",name:"Card title",model_entity:"Model sensor",firmware_entity:"Firmware sensor",matrix_entity:"Matrix sensor",speed_entity:"Animation speed",effect_view:"Effect selection layout",matrix_editor:"Show 20×20 local editor",address:"Bluetooth address"})[s.name];
   }
 }
 if(!customElements.get("hello-fairy-card"))customElements.define("hello-fairy-card",HelloFairyCard);
