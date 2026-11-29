@@ -34,7 +34,7 @@ class HelloFairyCard extends HTMLElement {
       button,select,input {font:inherit} button,select {border:1px solid var(--divider-color);border-radius:9px;padding:9px;background:var(--card-background-color);color:var(--primary-text-color)}
       button {cursor:pointer} button:disabled,select:disabled,input:disabled {opacity:.45;cursor:default}
       select,input[type=range] {flex:1;min-width:0} input[type=range] {accent-color:var(--primary-color)}
-      .meta,.error,.hint {font-size:12px;color:var(--secondary-text-color)} .error {color:var(--error-color)}
+      [hidden] {display:none!important} .meta,.error,.hint {font-size:12px;color:var(--secondary-text-color)} .error {color:var(--error-color)}
       canvas {width:100%;max-width:320px;aspect-ratio:1;image-rendering:pixelated;touch-action:none;background:#000;display:block;margin:auto}
       details summary {cursor:pointer} .on {color:var(--primary-color)}
     </style><div class="body">
@@ -43,7 +43,7 @@ class HelloFairyCard extends HTMLElement {
       <div class="line"><ha-icon icon="mdi:brightness-6"></ha-icon><input class="brightness" aria-label="Brightness" type="range" min="1" max="100"><span class="percent"></span></div>
       <div class="line"><label>RGB <input class="color" type="color" aria-label="Light color"></label></div>
       <div class="line scenes"><button class="prev" aria-label="Previous effect">‹</button><select class="effects" aria-label="Effect"></select><button class="next" aria-label="Next effect">›</button></div>
-      <details class="drawing"><summary>20 × 20 · Pixel editor</summary><p class="hint">Local drawing preview only. Sending to the controller is not implemented.</p><div class="line"><input class="brush" type="color" value="#ff0000" aria-label="Brush color"><button class="clear">Clear</button><button class="export">Export JSON</button></div><canvas width="20" height="20"></canvas></details>
+      <div class="line speed-row"><ha-icon icon="mdi:speedometer"></ha-icon><input class="speed" type="range" min="0" max="100" aria-label="Animation speed"><span class="speed-value"></span></div><details class="drawing"><summary>20 × 20 · Pixel editor</summary><p class="hint">Local drawing preview only. Sending to the controller is not implemented.</p><div class="line"><input class="brush" type="color" value="#ff0000" aria-label="Brush color"><button class="clear">Clear</button><button class="export">Export JSON</button></div><canvas width="20" height="20"></canvas></details>
       <div class="error" role="alert"></div>
     </div></ha-card>`;
     const q = s => this.shadowRoot.querySelector(s);
@@ -58,6 +58,8 @@ class HelloFairyCard extends HTMLElement {
       const i=list.indexOf(this.state.attributes.effect);
       this.call("turn_on",{effect:list[i<0?(delta>0?0:list.length-1):(i+delta+list.length)%list.length]});
     };
+    q(".speed").oninput=e=>q(".speed-value").textContent=e.target.value+"%";
+    q(".speed").onchange=async e=>{try{await this._hass.callService("number","set_value",{entity_id:this.config.speed_entity,value:Number(e.target.value)});}catch(err){q(".error").textContent=String(err);}};
     q(".brush").oninput=e=>this.paint=e.target.value;
     q(".clear").onclick=()=>{this.pixels.fill("#000000");this.draw();};
     q(".export").onclick=()=>{
@@ -96,6 +98,10 @@ class HelloFairyCard extends HTMLElement {
     if(select.dataset.signature!==signature){select.replaceChildren(new Option("Select effect",""),...list.map(v=>new Option(v,v)));select.dataset.signature=signature;}
     select.value=list.includes(a.effect)?a.effect:"";
     q(".scenes").hidden=!list.length;
+    const speed=this._hass.states[this.config.speed_entity];
+    q(".speed-row").hidden=!speed||!Number.isFinite(Number(speed.state));
+    if(speed&&this.shadowRoot.activeElement!==q(".speed")){q(".speed").value=Number(speed.state);q(".speed-value").textContent=speed.state+"%";}
+    q(".speed").disabled=!available||q(".speed-row").hidden;
     q(".drawing").hidden=!(this.config.matrix_editor===true || a.matrix_dimensions==="20×20" || this._hass.states[this.config.matrix_entity]?.state==="20×20");
     for(const s of [".power",".brightness",".color",".effects",".prev",".next"])q(s).disabled=!available;
   }
@@ -111,9 +117,9 @@ class HelloFairyCardEditor extends HTMLElement {
       this.append(this.form);
     }
     this.form.hass=this._hass;
-    this.form.schema=[{name:"entity",required:true,selector:{entity:{domain:"light"}}},{name:"name",selector:{text:{}}},...["model_entity","firmware_entity","matrix_entity"].map(name=>({name,selector:{entity:{domain:"sensor"}}})),{name:"matrix_editor",selector:{boolean:{}}}];
+    this.form.schema=[{name:"entity",required:true,selector:{entity:{domain:"light"}}},{name:"name",selector:{text:{}}},...["model_entity","firmware_entity","matrix_entity"].map(name=>({name,selector:{entity:{domain:"sensor"}}})),{name:"speed_entity",selector:{entity:{domain:"number"}}},{name:"matrix_editor",selector:{boolean:{}}}];
     this.form.data=this.config;
-    this.form.computeLabel=s=>({entity:"Light",name:"Card title",model_entity:"Model sensor",firmware_entity:"Firmware sensor",matrix_entity:"Matrix sensor",matrix_editor:"Show 20×20 local editor"})[s.name];
+    this.form.computeLabel=s=>({entity:"Light",name:"Card title",model_entity:"Model sensor",firmware_entity:"Firmware sensor",matrix_entity:"Matrix sensor",speed_entity:"Animation speed",matrix_editor:"Show 20×20 local editor"})[s.name];
   }
 }
 if(!customElements.get("hello-fairy-card"))customElements.define("hello-fairy-card",HelloFairyCard);

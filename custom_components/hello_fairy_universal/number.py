@@ -9,13 +9,13 @@ from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from .coordinator import FairyCoordinator
 from .models import describe
-from .protocol import preset_command
+from .protocol import preset_command, speed_command
 
 
 async def async_setup_entry(
     hass: HomeAssistant, entry: ConfigEntry, async_add_entities: AddEntitiesCallback
 ) -> None:
-    async_add_entities([CurtainPreset(entry.runtime_data)])
+    async_add_entities([CurtainPreset(entry.runtime_data), SceneSpeed(entry.runtime_data)])
 
 
 class CurtainPreset(CoordinatorEntity[FairyCoordinator], NumberEntity):
@@ -57,3 +57,31 @@ class CurtainPreset(CoordinatorEntity[FairyCoordinator], NumberEntity):
         status = self.coordinator.data.status
         brightness = status.brightness if status and status.brightness is not None else 100
         await self.coordinator.command(preset_command(number, brightness))
+
+
+class SceneSpeed(CoordinatorEntity[FairyCoordinator], NumberEntity):
+    _attr_name = "Animation speed"
+    _attr_native_min_value = 0
+    _attr_native_max_value = 100
+    _attr_native_step = 1
+    _attr_native_unit_of_measurement = "%"
+    _attr_mode = NumberMode.SLIDER
+    _attr_icon = "mdi:speedometer"
+
+    def __init__(self, coordinator: FairyCoordinator) -> None:
+        super().__init__(coordinator)
+        self._attr_unique_id = f"{coordinator.address}_animation_speed"
+        self._attr_device_info = {"identifiers": {("hello_fairy_universal", coordinator.address)}}
+
+    @property
+    def available(self) -> bool:
+        return super().available and self.coordinator.data is not None and self.coordinator.data.speed is not None
+
+    @property
+    def native_value(self) -> int | None:
+        return self.coordinator.data.speed if self.coordinator.data else None
+
+    async def async_set_native_value(self, value: float) -> None:
+        if not self.available or not 0 <= value <= 100 or int(value) != value:
+            raise ValueError("Speed unavailable or invalid")
+        await self.coordinator.command(speed_command(int(value)))

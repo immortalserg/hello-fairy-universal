@@ -12,6 +12,7 @@ from bleak import BleakClient
 from bleak.backends.device import BLEDevice
 from bleak_retry_connector import establish_connection
 
+from .models import describe
 from .const import NOTIFY_UUID, WRITE_UUID
 from .protocol import (
     DeviceIdentity,
@@ -20,6 +21,8 @@ from .protocol import (
     packet,
     parse_identity,
     parse_status,
+    parse_speed,
+    speed_command,
 )
 
 
@@ -28,7 +31,7 @@ async def transact(
     *,
     write_command: bytes | None = None,
     known_identity: DeviceIdentity | None = None,
-) -> tuple[DeviceIdentity | None, LightStatus | None]:
+) -> tuple[DeviceIdentity | None, LightStatus | None, int | None]:
     """Send at most one state-changing command, then read controller state."""
     client: BleakClient = await establish_connection(
         BleakClient, device, device.address, max_attempts=2
@@ -41,7 +44,7 @@ async def transact(
             queue.put_nowait(frame)
 
     async def await_reply(
-        parser: Callable[[bytes], DeviceIdentity | LightStatus | None],
+        parser: Callable[[bytes], DeviceIdentity | LightStatus | int | None],
         timeout: float = 3.0,
     ) -> DeviceIdentity | LightStatus | None:
         loop = asyncio.get_running_loop()
@@ -70,6 +73,12 @@ async def transact(
                 identity = response
         await client.write_gatt_char(WRITE_UUID, packet(0x01), response=False)
         status = await await_reply(parse_status)
-        return identity, status if isinstance(status, LightStatus) else None
+        speed = None
+        if describe(identity).supports_curtain_presets:
+            await client.write_gatt_char(WRITE_UUID, speed_command(), response=False)
+            reply = await await_reply(parse_speed, timeout=1.5)
+            if isinstance(reply, int):
+                speed = reply
+        return identity, status if isinstance(status, LightStatus) else None, speed
     finally:
         await client.disconnect()

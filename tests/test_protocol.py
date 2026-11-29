@@ -23,6 +23,14 @@ class ProtocolTest(unittest.TestCase):
         self.assertEqual(protocol.power_command(True), bytes.fromhex("aa020101ae"))
         self.assertEqual(protocol.packet(0x0c, bytes((50,))), bytes.fromhex("aa0c0132e9"))
 
+    def test_speed(self):
+        self.assertEqual(protocol.speed_command(), bytes.fromhex("aa0c00b6"))
+        self.assertEqual(protocol.speed_command(50), bytes.fromhex("aa0c0132e9"))
+        self.assertEqual(protocol.parse_speed(protocol.packet(12, bytes((50,)))), 50)
+        self.assertIsNone(protocol.parse_speed(protocol.packet(12, bytes((101,)))))
+        with self.assertRaises(ValueError):
+            protocol.speed_command(101)
+
     def test_scene_packet(self):
         self.assertEqual(
             protocol.preset_command(17, 100),

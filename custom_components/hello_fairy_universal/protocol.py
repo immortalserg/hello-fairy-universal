@@ -154,3 +154,20 @@ class FrameDecoder:
             frames.append(candidate)
             del self._buffer[:expected]
         return frames
+
+
+def speed_command(value: int | None = None) -> bytes:
+    if value is None:
+        return packet(12)
+    if not 0 <= value <= 100:
+        raise ValueError("Speed must be 0..100")
+    return packet(12, bytes((value,)))
+
+
+def parse_speed(raw: bytes) -> int | None:
+    frame = validate(raw)
+    if frame is not None and frame[0] == 12 and len(frame[1]) == 1:
+        value = frame[1][0]
+        if value <= 100:
+            return value
+    return None
