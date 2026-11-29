@@ -81,7 +81,13 @@ async def transact(
                 if not isinstance(fresh, DeviceIdentity) or not describe(fresh).supports_curtain_presets or fresh.firmware != "4.7.2":
                     raise ConnectionError("DIY test requires verified 25025 firmware 4.7.2")
                 known_identity = fresh
+                characteristic = client.services.get_characteristic(WRITE_UUID)
+                required = max(map(len, write_command))
+                if characteristic is None or characteristic.max_write_without_response_size < required:
+                    raise ConnectionError(f"DIY requires GATT write capacity {required} bytes; upload not started")
                 for raw in write_command:
+                    if raw[1] == 0xD0 and raw[6] == 4:
+                        await asyncio.sleep(1.2)
                     await send(raw)
                     if raw[1] == 0xD0:
                         ack = await await_reply(lambda frame: 1 if validate(frame) == (0xD0, b"") else None)

@@ -43,7 +43,7 @@ class HelloFairyCard extends HTMLElement {
       <div class="line"><ha-icon icon="mdi:brightness-6"></ha-icon><input class="brightness" aria-label="Brightness" type="range" min="1" max="100"><span class="percent"></span></div>
       <div class="line"><label>RGB <input class="color" type="color" aria-label="Light color"></label></div>
       <div class="line scenes"><button class="prev" aria-label="Previous effect">‹</button><select class="effects" aria-label="Effect"></select><button class="next" aria-label="Next effect">›</button></div>
-      <div class="line speed-row"><ha-icon icon="mdi:speedometer"></ha-icon><input class="speed" type="range" min="0" max="100" aria-label="Animation speed"><span class="speed-value"></span></div><details class="drawing"><summary>20 × 20 · Pixel editor</summary><p class="hint">Only captured five-pixel test enabled. Full image uploads remain disabled.</p><div class="line"><input class="brush" type="color" value="#ff0000" aria-label="Brush color"><button class="clear">Clear</button><button class="export">Export JSON</button><button class="import">Import JSON</button><button class="image-import">Import image</button><input class="image-file" type="file" accept="image/png,image/jpeg,image/webp" hidden><input class="file" type="file" accept=".json,application/json" hidden></div><canvas width="20" height="20"></canvas><button class="send-image">Run five-pixel test</button></details>
+      <div class="line speed-row"><ha-icon icon="mdi:speedometer"></ha-icon><input class="speed" type="range" min="0" max="100" aria-label="Animation speed"><span class="speed-value"></span></div><details class="drawing"><summary>20 × 20 · Pixel editor</summary><p class="hint">Experimental full image upload. Colors are reduced to the controller palette.</p><div class="line"><input class="brush" type="color" value="#ff0000" aria-label="Brush color"><button class="clear">Clear</button><button class="export">Export JSON</button><button class="import">Import JSON</button><button class="image-import">Import image</button><input class="image-file" type="file" accept="image/png,image/jpeg,image/webp" hidden><input class="file" type="file" accept=".json,application/json" hidden></div><canvas width="20" height="20"></canvas><button class="send-image">Send image (experimental)</button></details>
       <div class="error" role="alert"></div>
     </div></ha-card>`;
     const q = s => this.shadowRoot.querySelector(s);
@@ -97,9 +97,9 @@ class HelloFairyCard extends HTMLElement {
       const address=this.config.address;
       if(!address){q(".error").textContent="Set Bluetooth address in card settings";return;}
       const button=q(".send-image");button.disabled=true;button.textContent="Sending…";
-      try{await this._hass.callService("hello_fairy_universal","preview_image",{address,pixels:Array.from({length:400},(_,i)=>["#ff0000","#00ff00","#0000ff","#ffff00","#ffffff"][i]||"#000000"),brightness:100,experimental_confirmation:true});q(".error").textContent="Transfer completed; check curtain.";}
+      try{await this._hass.callService("hello_fairy_universal","preview_image",{address,pixels:this.pixels.slice(),brightness:Math.max(15,Number(q(".brightness").value)||100),experimental_confirmation:true});q(".error").textContent="Transfer completed; check curtain.";}
       catch(err){q(".error").textContent=String(err);}
-      finally{button.disabled=false;button.textContent="Run five-pixel test";}
+      finally{button.disabled=false;button.textContent="Send image (experimental)";}
     };
     const canvas=q("canvas");
     const paint=e=>{const rect=canvas.getBoundingClientRect();const x=Math.floor((e.clientX-rect.left)*20/rect.width),y=Math.floor((e.clientY-rect.top)*20/rect.height);if(x>=0&&x<20&&y>=0&&y<20){this.pixels[y*20+x]=this.paint;this.draw();}};

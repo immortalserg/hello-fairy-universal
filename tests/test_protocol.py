@@ -30,9 +30,14 @@ class ProtocolTest(unittest.TestCase):
 
     def test_capture_matrix(self):
         colors = ["#ff0000", "#00ff00", "#0000ff", "#ffff00", "#ffffff"] + ["#000000"] * 395
-        pattern = pixels.Pattern.from_json({"width":20,"height":20,"pixels":colors})
-        frames = pixels.preview_frames(pattern)
-        self.assertEqual([x.hex() for x in frames], ["aad0040064640349","aad0040064640147","aac4006e","aad0040064640046","aada040100000089","aada040100143cd9","aada040100287829","aada0401003c1ee3","aada04010050ffd8","aad004006464044a","aad0040064640147"])
+        frames = pixels.preview_frames(pixels.Pattern.from_json({"width":20,"height":20,"pixels":colors}))
+        chunks = [f for f in frames if f[1] == 0xDA]
+        self.assertEqual([len(f) for f in chunks], [242]*5+[20])
+        entries = b"".join(protocol.validate(f)[1][1:] for f in chunks)
+        self.assertEqual(len(entries), 1200)
+        for addr, color in ((0,0),(20,60),(40,120),(60,30),(80,255),(1,254)):
+            self.assertEqual(entries[addr*3:addr*3+3], addr.to_bytes(2,"big")+bytes((color,)))
+        self.assertTrue(all(protocol.validate(f) is not None for f in frames))
 
     def test_packet_checksum(self):
         self.assertEqual(protocol.packet(0x01), bytes.fromhex("aa0100ab"))

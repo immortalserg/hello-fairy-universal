@@ -23,27 +23,30 @@ class Pattern:
         return cls(20, 20, b"".join(bytes.fromhex(c[1:]) for c in pixels))
 
 
+def palette_color(rgb: bytes) -> int:
+    """Quantize RGB to hue, white or off; no per-pixel brightness."""
+    from colorsys import rgb_to_hsv
+    h, s, v = rgb_to_hsv(*(c / 255 for c in rgb))
+    if v < 0.10:
+        return 254
+    if s < 0.15:
+        return 255
+    return round(h * 180) % 180
+
+
 def preview_frames(pattern: Pattern, brightness: int = 100) -> tuple[bytes, ...]:
-    """Limited capture-matched five-pixel test; full uploads remain disabled."""
+    """Full matrix transfer, experimental on firmware 4.7.2."""
     from .protocol import packet
-    if len(pattern.rgb) != 1200 or not 15 <= brightness <= 100:
+    if (pattern.width, pattern.height) != (20, 20) or len(pattern.rgb) != 1200 or not 15 <= brightness <= 100:
         raise ValueError("Expected 400 pixels and brightness 15..100")
-    palette = {bytes.fromhex(k): v for k, v in (
-        ("ff0000", 0), ("00ff00", 60), ("0000ff", 120),
-        ("ffff00", 30), ("ffffff", 255))}
     entries = []
-    for i in range(400):
-        rgb = pattern.rgb[i*3:i*3+3]
-        if rgb == b"\x00\x00\x00":
-            continue
-        if rgb not in palette:
-            raise ValueError("Test supports only red, green, blue, yellow and white")
-        entries.append(((i % 20) * 20 + i // 20, palette[rgb]))
-    if entries != [(0, 0), (20, 60), (40, 120), (60, 30), (80, 255)]:
-        raise ValueError("Only the captured five-pixel test pattern is enabled")
+    for address in range(400):
+        x, y = divmod(address, 20)
+        i = y * 20 + x
+        entries.append(address.to_bytes(2, "big") + bytes((palette_color(pattern.rgb[i*3:i*3+3]),)))
     def settings(action):
         return packet(0xD0, bytes((0, brightness, 100, action)))
     return (settings(3), settings(1), packet(0xC4), settings(0),
-            *(packet(0xDA, b"\x01" + addr.to_bytes(2, "big") + bytes((color,)))
-              for addr, color in entries),
+            *(packet(0xDA, b"\x01" + b"".join(entries[i:i+79]))
+              for i in range(0, 400, 79)),
             settings(4), settings(1))
