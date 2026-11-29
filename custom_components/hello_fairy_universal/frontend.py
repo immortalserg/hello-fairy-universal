@@ -2,6 +2,7 @@
 from pathlib import Path
 
 from homeassistant.components.http import StaticPathConfig
+from homeassistant.components.frontend import add_extra_js_url
 from homeassistant.core import HomeAssistant
 
 CARD_URL = "/hello_fairy_universal/hello-fairy-card.js"
@@ -13,4 +14,5 @@ async def async_register_card(hass: HomeAssistant) -> None:
     await hass.http.async_register_static_paths(
         [StaticPathConfig(CARD_URL, str(Path(__file__).parent / "frontend" / "hello-fairy-card.js"), False)]
     )
+    add_extra_js_url(hass, CARD_URL)
     hass.data["hello_fairy_universal_card_registered"] = True
