@@ -91,14 +91,15 @@ def async_register_services(hass):
             raise HomeAssistantError("Catalog requires verified firmware 4.7.2")
         d = call.data
         try:
-            raw = scene_command(d["effect"], d["speed"], d["direction"], d["brightness"])
+            raw = scene_command(d["effect"], d["speed"], d["direction"], d["brightness"], group=d["group"])
         except ValueError as exc:
             raise HomeAssistantError(str(exc)) from exc
         await coordinator.command(raw)
 
     hass.services.async_register(DOMAIN, "select_image", select_image, schema=vol.Schema({
         vol.Required("address"): str,
-        vol.Required("effect"): vol.All(int, vol.Range(min=1,max=6)),
+        vol.Required("effect"): vol.All(int, vol.Range(min=1,max=28)),
+        vol.Optional("group",default=1): vol.All(int, vol.Range(min=1,max=15)),
         vol.Optional("speed",default=50): vol.All(int,vol.Range(min=0,max=100)),
         vol.Optional("direction",default="fixed"): vol.In(["fixed","up","down","left","right","flash"]),
         vol.Optional("brightness",default=100): vol.All(int,vol.Range(min=15,max=100)),
