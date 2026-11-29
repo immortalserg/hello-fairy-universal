@@ -1,0 +1,27 @@
+name: Publish release
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/release.yml'
+      - 'custom_components/hello_fairy_universal/manifest.json'
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - run: python -m compileall -q custom_components
+      - run: python -m unittest discover -s tests -v
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=$(jq -r .version custom_components/hello_fairy_universal/manifest.json)
+          if gh release view "v$version" >/dev/null 2>&1; then exit 0; fi
+          gh release create "v$version" --target "$GITHUB_SHA" --title "Hello Fairy Universal $version" --notes "Independent MIT-licensed integration. Initial hardware validation pending. Includes basic light controls, model diagnostics, scene selection, animation speed and Lovelace card. Pixel editor is local only."
