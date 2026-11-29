@@ -1,0 +1,77 @@
+"""Pure-Python regression tests, independent of Home Assistant and vendor sources."""
+from __future__ import annotations
+
+import importlib
+import sys
+import types
+import unittest
+from pathlib import Path
+
+PACKAGE = "fairy_cleanroom_testpkg"
+folder = Path(__file__).resolve().parents[1] / "custom_components" / "hello_fairy_universal"
+namespace = types.ModuleType(PACKAGE)
+namespace.__path__ = [str(folder)]
+sys.modules.setdefault(PACKAGE, namespace)
+protocol = importlib.import_module(f"{PACKAGE}.protocol")
+models = importlib.import_module(f"{PACKAGE}.models")
+discovery = importlib.import_module(f"{PACKAGE}.discovery")
+
+
+class ProtocolTest(unittest.TestCase):
+    def test_packet_checksum(self):
+        self.assertEqual(protocol.packet(0x01), bytes.fromhex("aa0100ab"))
+        self.assertEqual(protocol.power_command(True), bytes.fromhex("aa020101ae"))
+        self.assertEqual(protocol.packet(0x0c, bytes((50,))), bytes.fromhex("aa0c0132e9"))
+
+    def test_scene_packet(self):
+        self.assertEqual(
+            protocol.preset_command(17, 100),
+            bytes.fromhex("aa0304021100641e"),
+        )
+
+    def test_status(self):
+        frame = protocol.packet(1, bytes((0, 0, 0, 1, 2, 17, 0, 100)))
+        status = protocol.parse_status(frame)
+        self.assertTrue(status.on)
+        self.assertEqual(status.preset, 17)
+        self.assertEqual(status.brightness, 100)
+
+    def test_identity_and_model(self):
+        data = (
+            b"4.6.0" + b"25025" + bytes(10)
+            + (400).to_bytes(2, "big") + bytes((20, 0, 20, 0, 3))
+        )
+        identity = protocol.parse_identity(protocol.packet(0, data))
+        self.assertEqual(identity.model_id, "25025")
+        self.assertTrue(models.describe(identity).supports_curtain_presets)
+        altered = protocol.DeviceIdentity("25025", "4.6.0", 200, 20, 20, 3)
+        self.assertFalse(models.describe(altered).supports_curtain_presets)
+
+    def test_frame_reassembly_and_corruption(self):
+        frame = protocol.packet(1, bytes((0, 0, 0, 1, 2, 2, 0, 80)))
+        decoder = protocol.FrameDecoder()
+        self.assertEqual(decoder.feed(frame[:5]), [])
+        self.assertEqual(decoder.feed(frame[5:]), [frame])
+        self.assertIsNone(protocol.validate(frame[:-1] + b"\x00"))
+
+    def test_discovery(self):
+        address = "BE:29:71:00:13:2A"
+        self.assertEqual(
+            discovery.derived_uuid(address),
+            "49535343-be29-7100-132a-9fafd205e455",
+        )
+        self.assertTrue(
+            discovery.matches("", address, [discovery.derived_uuid(address)])
+        )
+        self.assertFalse(
+            discovery.matches("", address, ["12345678-0000-0000-0000-000000000000"])
+        )
+
+    def test_effect_names_are_explicitly_unverified(self):
+        self.assertEqual(models.scene_name(1), "Effect 01")
+        self.assertEqual(models.scene_number("Effect 58"), 58)
+        self.assertIsNone(models.scene_number("Candy Cane"))
+
+
+if __name__ == "__main__":
+    unittest.main()

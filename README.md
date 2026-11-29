@@ -1,13 +1,35 @@
 # Hello Fairy Universal
 
-Independent Home Assistant integration for Hello Fairy-compatible Bluetooth LE controllers.
+Independent Home Assistant Bluetooth Low Energy integration for Hello Fairy-compatible light controllers.
 
-**Clean-room implementation:** no code, images, animations, scene lists or other assets from the existing third-party integration or manufacturer's APK are distributed here. Commands and packet layouts are implemented independently from observed interoperability facts. This project is not affiliated with the manufacturer.
+**Clean-room implementation:** all Python source in this repository was written independently. It does not contain code, graphics, GIFs, proprietary scene databases or binaries taken from the manufacturer's APK or from the earlier third-party integration. Protocol byte layouts and response fields are treated as interoperability facts, not software source to copy.
 
-This is an early development version. Physical device compatibility has not yet been verified. Initially targets generic light control and identification of a 400-LED, 20×20 curtain; unknown models are not assumed compatible with curtain-specific commands.
+## Current functionality
+
+- Home Assistant Bluetooth and ESPHome Bluetooth Proxy transport (connectable BLE advertisements)
+- Manual configuration using BLE MAC address (works even when the advertised name is just an address)
+- Discovery of standard and MAC-derived Hello Fairy advertisement UUIDs
+- On/off, RGB and brightness; current scene status
+- Safe model identification from device-reported model ID, firmware, LED count and matrix dimensions
+- Curtain Light 400 LED / 20×20 preset selection (1–58) **only when model and layout both match**
+- Diagnostic sensors: model ID, model family, firmware, LEDs, matrix size
+- Concurrent use with the original `hello_fairy_ble` integration is refused for the **same device address**, avoiding simultaneous control
+- Unverified scene descriptions are deliberately labelled `Effect 01` through `Effect 58`, not incorrectly attributed to the official app
+
+Other product families are recognized as generic controllers until their packet behavior has been verified. DIY matrix uploads, manufacturer catalog names, animations, remote firmware updates and timers are **not** included in this initial clean-room build.
+
+## Installation
+
+1. In HACS, use **Custom repositories** and add `https://github.com/immortalserg/hello-fairy-universal` as **Integration**, or copy the `custom_components/hello_fairy_universal` directory into Home Assistant's `/config/custom_components/`.
+2. Restart Home Assistant.
+3. Open **Settings → Devices & services → Add integration → Hello Fairy Universal**.
+4. Enter the Bluetooth MAC address of your light, e.g. `BE:29:71:00:13:2A`. Switch off the official phone app while pairing, to avoid BLE connection contention.
+5. After first successful status read, view the device diagnostics for model information. Preset control is enabled only for a positively identified 400-LED curtain.
+
+**Note:** This is an early implementation; automated pure-Python protocol tests are provided, but physical hardware compatibility with particular firmware versions still requires validation. Do not delete an existing working Home Assistant integration until the replacement has been tested. Replacing a repository does not automatically migrate HACS installations.
 
 ## Conditions of use
 
 Данный проект предоставляется «как есть» для личного использования. Пожалуйста, соблюдайте условия обслуживания производителя оригинального устройства.
 
-This statement describes intended use; it does not grant rights to third-party source code or copyrighted application assets. Licensing of this project's original source will be decided separately.
+This does not purport to license third-party assets or code and does not by itself establish an OSI-approved open-source license.
