@@ -43,24 +43,35 @@ class HelloFairyCard extends HTMLElement {
       <div class="line"><ha-icon icon="mdi:brightness-6"></ha-icon><input class="brightness" aria-label="Brightness" type="range" min="1" max="100"><span class="percent"></span></div>
       <div class="line"><label>RGB <input class="color" type="color" aria-label="Light color"></label></div>
       <div class="line scenes"><button class="prev" aria-label="Previous effect">‹</button><select class="effects" aria-label="Effect"></select><button class="next" aria-label="Next effect">›</button></div>
-      <div class="line speed-row"><ha-icon icon="mdi:speedometer"></ha-icon><input class="speed" type="range" min="0" max="100" aria-label="Animation speed"><span class="speed-value"></span></div><details class="catalog"><summary>Christmas images</summary><div class="line"><div class="catalog-effects" style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;width:100%"><button data-effect="1">Santa on reindeer</button><button data-effect="2">Snowflakes</button><button data-effect="3">Christmas stocking</button><button data-effect="4">Santa Claus</button><button data-effect="5">Christmas tree</button><button data-effect="6">Candle</button></div></div><div class="catalog-directions" hidden style="display:flex;flex-wrap:wrap;gap:4px"><button data-dir="right">→</button><button data-dir="left">←</button><button data-dir="down">↓</button><button data-dir="up">↑</button><button data-dir="flash">✧</button><button data-dir="fixed">📌</button></div><div class="line"><label>Speed</label><input class="catalog-speed" type="range" min="0" max="100" value="50"><span class="catalog-speed-value">50%</span></div><div class="line"><label>Brightness</label><input class="catalog-brightness" type="range" min="15" max="100" value="50"><span class="catalog-brightness-value">50%</span></div><p class="hint">Selected parameters; current controller image cannot yet be read after reconnect.</p></details><details class="drawing"><summary>20 × 20 · Pixel editor</summary><p class="hint">Experimental full image upload. Colors are reduced to the controller palette.</p><div class="line"><input class="brush" type="color" value="#ff0000" aria-label="Brush color"><button class="clear">Clear</button><button class="export">Export JSON</button><button class="import">Import JSON</button><button class="image-import">Import image</button><input class="image-file" type="file" accept="image/png,image/jpeg,image/webp" hidden><input class="file" type="file" accept=".json,application/json" hidden></div><canvas width="20" height="20"></canvas><button class="send-image">Send image (experimental)</button></details><details class="text-editor"><summary>Scrolling text (experimental)</summary><input class="text-message" maxlength="32" value="HELLO"><div class="line"><label>Font weight</label><button data-weight="normal" aria-pressed="true">Normal</button><button data-weight="bold" aria-pressed="false"><strong>Bold</strong></button></div><div class="text-modes" style="display:flex;flex-wrap:wrap;gap:5px"><button data-text-mode="4">→</button><button data-text-mode="3">←</button><button data-text-mode="2">↓</button><button data-text-mode="1">↑</button><button data-text-mode="5">✧</button><button data-text-mode="0">📌</button></div><label>Speed <input class="text-speed" type="range" min="0" max="100" value="50"></label><label>Text color <input class="text-color" type="color" value="#ffffff"></label><label>Background <input class="text-bg" type="color" value="#000000"></label><button class="send-text">Send text</button></details>
+      <div class="line speed-row"><ha-icon icon="mdi:speedometer"></ha-icon><input class="speed" type="range" min="0" max="100" aria-label="Animation speed" value="50"><span class="speed-value">50%</span></div><div class="catalog-directions" hidden style="display:flex;flex-wrap:wrap;gap:4px"><button data-dir="right">→</button><button data-dir="left">←</button><button data-dir="down">↓</button><button data-dir="up">↑</button><button data-dir="flash">✧</button><button data-dir="fixed">📌</button></div><details class="drawing"><summary>20 × 20 · Pixel editor</summary><p class="hint">Experimental full image upload. Colors are reduced to the controller palette.</p><div class="line"><input class="brush" type="color" value="#ff0000" aria-label="Brush color"><button class="clear">Clear</button><button class="export">Export JSON</button><button class="import">Import JSON</button><button class="image-import">Import image</button><input class="image-file" type="file" accept="image/png,image/jpeg,image/webp" hidden><input class="file" type="file" accept=".json,application/json" hidden></div><canvas width="20" height="20"></canvas><button class="send-image">Send image (experimental)</button></details><details class="text-editor"><summary>Scrolling text (experimental)</summary><input class="text-message" maxlength="32" value="HELLO"><div class="line"><label>Font weight</label><button data-weight="normal" aria-pressed="true">Normal</button><button data-weight="bold" aria-pressed="false"><strong>Bold</strong></button></div><div class="text-modes" style="display:flex;flex-wrap:wrap;gap:5px"><button data-text-mode="4">→</button><button data-text-mode="3">←</button><button data-text-mode="2">↓</button><button data-text-mode="1">↑</button><button data-text-mode="5">✧</button><button data-text-mode="0">📌</button></div><label>Speed <input class="text-speed" type="range" min="0" max="100" value="50"></label><label>Text color <input class="text-color" type="color" value="#ffffff"></label><label>Background <input class="text-bg" type="color" value="#000000"></label><button class="send-text">Send text</button></details>
       <div class="error" role="alert"></div>
     </div></ha-card>`;
     const q = s => this.shadowRoot.querySelector(s);
     q(".power").onclick = () => this.call(this.state?.state === "on" ? "turn_off" : "turn_on");
     q(".brightness").oninput = e => q(".percent").textContent = e.target.value + "%";
-    q(".brightness").onchange = e => this.call("turn_on", {brightness_pct: Number(e.target.value)});
-    q(".color").onchange = e => {const h=e.target.value; this.call("turn_on",{rgb_color:[1,3,5].map(i=>parseInt(h.slice(i,i+2),16))});};
-    q(".effects").onchange = e => {if(e.target.value) this.call("turn_on",{effect:e.target.value});};
-    for(const [selector,delta] of [[".prev",-1],[".next",1]]) q(selector).onclick=()=>{
-      const list=this.state?.attributes.effect_list || [];
+    q(".brightness").onchange = e => this.catalogEffect ? sendCatalog() : this.call("turn_on", {brightness_pct: Number(e.target.value)});
+    q(".color").onchange = e => {this.catalogEffect=null;syncDirs();const h=e.target.value; this.call("turn_on",{rgb_color:[1,3,5].map(i=>parseInt(h.slice(i,i+2),16))});};
+    const chooseEffect=value=>{
+      if(!value)return;
+      if(value.startsWith("image:")){
+        this.catalogEffect=Number(value.slice(6));direction="fixed";syncDirs();sendCatalog();this.update();
+      }else{
+        this.catalogEffect=null;syncDirs();this.call("turn_on",{effect:value});this.update();
+      }
+    };
+    q(".effects").onchange=e=>chooseEffect(e.target.value);
+    for(const [selector,delta] of [[".prev",-1],[".next",1]])q(selector).onclick=()=>{
+      const list=Array.from(q(".effects").options).map(o=>o.value).filter(Boolean);
       if(!list.length)return;
-      const i=list.indexOf(this.state.attributes.effect);
-      this.call("turn_on",{effect:list[i<0?(delta>0?0:list.length-1):(i+delta+list.length)%list.length]});
+      const i=list.indexOf(q(".effects").value);
+      chooseEffect(list[i<0?(delta>0?0:list.length-1):(i+delta+list.length)%list.length]);
     };
     q(".speed").oninput=e=>q(".speed-value").textContent=e.target.value+"%";
-    q(".speed").onchange=async e=>{try{await this._hass.callService("number","set_value",{entity_id:this.config.speed_entity,value:Number(e.target.value)});}catch(err){q(".error").textContent=err?.message||err?.error||JSON.stringify(err)||String(err);}};
-    let direction="fixed", effect=1, textMode=0, textWeight="normal";
+    q(".speed").onchange=async e=>{
+      if(this.catalogEffect){sendCatalog();return;}
+      try{await this._hass.callService("number","set_value",{entity_id:this.config.speed_entity,value:Number(e.target.value)});}catch(err){q(".error").textContent=err?.message||String(err);}
+    };
+    let direction="fixed", textMode=0, textWeight="normal";
     let pending=Promise.resolve();
     const enqueue=(service,data)=>{
       pending=pending.catch(()=>{}).then(async()=>{
@@ -70,12 +81,9 @@ class HelloFairyCard extends HTMLElement {
       return pending;
     };
     const dirs=Array.from(this.shadowRoot.querySelectorAll("[data-dir]"));
-    const effects=Array.from(this.shadowRoot.querySelectorAll("[data-effect]"));
-    const syncDirs=()=>{q(".catalog-directions").hidden=![3,4,5].includes(effect);dirs.forEach(b=>b.classList.toggle("on",b.dataset.dir===direction));effects.forEach(b=>b.classList.toggle("on",Number(b.dataset.effect)===effect));};
-    const sendCatalog=()=>enqueue("select_image",{address:this.config.address,effect,direction,speed:Number(q(".catalog-speed").value),brightness:Number(q(".catalog-brightness").value)});
-    effects.forEach(b=>b.onclick=()=>{effect=Number(b.dataset.effect);direction="fixed";syncDirs();sendCatalog();});
+    const syncDirs=()=>{q(".catalog-directions").hidden=![3,4,5].includes(this.catalogEffect);dirs.forEach(b=>b.classList.toggle("on",b.dataset.dir===direction));};
+    const sendCatalog=()=>enqueue("select_image",{address:this.config.address,effect:this.catalogEffect,direction,speed:Number(q(".speed").value),brightness:Math.max(15,Number(q(".brightness").value))});
     dirs.forEach(b=>b.onclick=()=>{direction=b.dataset.dir;syncDirs();sendCatalog();});
-    for(const key of ["speed","brightness"]){q(".catalog-"+key).oninput=e=>q(".catalog-"+key+"-value").textContent=e.target.value+"%";q(".catalog-"+key).onchange=sendCatalog;}
     syncDirs();
     const textModes=Array.from(this.shadowRoot.querySelectorAll("[data-text-mode]"));
     const syncText=()=>textModes.forEach(b=>b.classList.toggle("on",Number(b.dataset.textMode)===textMode));
@@ -167,19 +175,22 @@ class HelloFairyCard extends HTMLElement {
     q(".power").classList.toggle("on",state?.state==="on");
     q(".power").setAttribute("aria-pressed",String(state?.state==="on"));
     const pct=Math.round((a.brightness??255)*100/255);
-    if(this.shadowRoot.activeElement!==q(".brightness")){q(".brightness").value=pct;q(".percent").textContent=pct+"%";}
+    if(!this.catalogEffect&&this.shadowRoot.activeElement!==q(".brightness")){q(".brightness").value=pct;q(".percent").textContent=pct+"%";}
     if(Array.isArray(a.rgb_color)&&this.shadowRoot.activeElement!==q(".color"))q(".color").value="#"+a.rgb_color.map(v=>Math.round(v).toString(16).padStart(2,"0")).join("");
     const list=Array.isArray(a.effect_list)?a.effect_list:[];
     const select=q(".effects");
-    const signature=JSON.stringify(list);
-    if(select.dataset.signature!==signature){select.replaceChildren(new Option("Select effect",""),...list.map(v=>new Option(v,v)));select.dataset.signature=signature;}
-    select.value=list.includes(a.effect)?a.effect:"";
-    q(".scenes").hidden=!list.length;
+    const compatible=a.firmware==="4.7.2"&&a.matrix_dimensions==="20×20"&&this.config.address;
+    if(!compatible)this.catalogEffect=null;
+    const images=compatible?["Santa on reindeer","Snowflakes","Christmas stocking","Santa Claus","Christmas tree","Candle"]:[];
+    const signature=JSON.stringify([list,images]);
+    if(select.dataset.signature!==signature){select.replaceChildren(new Option("Select effect",""),...list.map(v=>new Option(v,v)),...images.map((v,i)=>new Option(v,"image:"+(i+1))));select.dataset.signature=signature;}
+    select.value=this.catalogEffect?"image:"+this.catalogEffect:list.includes(a.effect)?a.effect:"";
+    q(".scenes").hidden=!list.length&&!images.length;
     const speed=this._hass.states[this.config.speed_entity];
-    q(".speed-row").hidden=!speed||!Number.isFinite(Number(speed.state));
-    if(speed&&this.shadowRoot.activeElement!==q(".speed")){q(".speed").value=Number(speed.state);q(".speed-value").textContent=speed.state+"%";}
+    q(".speed-row").hidden=!this.catalogEffect&&(!speed||!Number.isFinite(Number(speed.state)));
+    if(!this.catalogEffect&&speed&&this.shadowRoot.activeElement!==q(".speed")){q(".speed").value=Number(speed.state);q(".speed-value").textContent=speed.state+"%";}
     q(".speed").disabled=!available||q(".speed-row").hidden;
-    q(".catalog").hidden=!(a.firmware==="4.7.2"&&a.matrix_dimensions==="20×20"&&this.config.address);
+    q(".catalog-directions").hidden=!available||![3,4,5].includes(this.catalogEffect);
     q(".drawing").hidden=!(this.config.matrix_editor===true || a.matrix_dimensions==="20×20" || this._hass.states[this.config.matrix_entity]?.state==="20×20");
     for(const s of [".power",".brightness",".color",".effects",".prev",".next"])q(s).disabled=!available;
   }
