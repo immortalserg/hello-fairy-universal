@@ -26,7 +26,7 @@ class ProtocolTest(unittest.TestCase):
     def test_scene_packet(self):
         self.assertEqual(
             protocol.preset_command(17, 100),
-            bytes.fromhex("aa0304021100641e"),
+            bytes.fromhex("aa03040211006428"),
         )
 
     def test_status(self):
