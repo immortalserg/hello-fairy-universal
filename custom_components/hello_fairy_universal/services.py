@@ -63,3 +63,23 @@ def async_register_services(hass):
         vol.Optional("brightness", default=100): vol.All(int, vol.Range(min=1, max=100)),
         vol.Required("experimental_confirmation"): vol.All(bool, vol.In([True])),
     }))
+
+    async def show_text(call):
+        from .text_display import text_frames
+        coordinator = get_coordinator(call)
+        d = call.data
+        try:
+            frames = text_frames([bytes.fromhex(g) for g in d["glyphs"]], d["mode"], d["brightness"], d["speed"], d["foreground"], d["background"])
+        except ValueError as exc:
+            raise HomeAssistantError(str(exc)) from exc
+        await coordinator.command(frames)
+
+    hass.services.async_register(DOMAIN, "show_text", show_text, schema=vol.Schema({
+        vol.Required("address"): str,
+        vol.Required("glyphs"): vol.All([str], vol.Length(min=1,max=32)),
+        vol.Optional("mode",default=0): vol.All(int,vol.Range(min=0,max=5)),
+        vol.Optional("brightness",default=100): vol.All(int,vol.Range(min=15,max=100)),
+        vol.Optional("speed",default=50): vol.All(int,vol.Range(min=0,max=100)),
+        vol.Optional("foreground",default=255): vol.All(int,vol.Range(min=0,max=255)),
+        vol.Optional("background",default=254): vol.All(int,vol.Range(min=0,max=255)),
+    }))

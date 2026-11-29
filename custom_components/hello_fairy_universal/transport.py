@@ -99,10 +99,14 @@ async def transact(
                     if raw[1] == 0xD0 and raw[6] == 4:
                         await asyncio.sleep(1.2)
                     await send(raw)
-                    if raw[1] == 0xD0:
-                        ack = await await_reply(lambda frame: 1 if validate(frame) == (0xD0, b"") else None)
+                    if raw[1] in (0xD0, 0xD3):
+                        ack = await await_reply(lambda frame: 1 if validate(frame) == (raw[1], b"") else None)
                         if ack is None:
-                            raise TimeoutError("No D0 acknowledgement; DIY test stopped")
+                            raise TimeoutError("No display acknowledgement; transfer stopped")
+                    if raw == packet(0xDD):
+                        reply = await await_reply(lambda frame: 1 if validate(frame) == (0xDD, b"\x01") else None)
+                        if reply is None:
+                            raise TimeoutError("Text capability not confirmed")
                     await asyncio.sleep(0.35 if raw[1] != 0xDA else 0.30)
             else:
                 await send(write_command)

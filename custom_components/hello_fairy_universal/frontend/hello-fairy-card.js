@@ -43,7 +43,7 @@ class HelloFairyCard extends HTMLElement {
       <div class="line"><ha-icon icon="mdi:brightness-6"></ha-icon><input class="brightness" aria-label="Brightness" type="range" min="1" max="100"><span class="percent"></span></div>
       <div class="line"><label>RGB <input class="color" type="color" aria-label="Light color"></label></div>
       <div class="line scenes"><button class="prev" aria-label="Previous effect">‹</button><select class="effects" aria-label="Effect"></select><button class="next" aria-label="Next effect">›</button></div>
-      <div class="line speed-row"><ha-icon icon="mdi:speedometer"></ha-icon><input class="speed" type="range" min="0" max="100" aria-label="Animation speed"><span class="speed-value"></span></div><details class="drawing"><summary>20 × 20 · Pixel editor</summary><p class="hint">Experimental full image upload. Colors are reduced to the controller palette.</p><div class="line"><input class="brush" type="color" value="#ff0000" aria-label="Brush color"><button class="clear">Clear</button><button class="export">Export JSON</button><button class="import">Import JSON</button><button class="image-import">Import image</button><input class="image-file" type="file" accept="image/png,image/jpeg,image/webp" hidden><input class="file" type="file" accept=".json,application/json" hidden></div><canvas width="20" height="20"></canvas><button class="send-image">Send image (experimental)</button></details>
+      <div class="line speed-row"><ha-icon icon="mdi:speedometer"></ha-icon><input class="speed" type="range" min="0" max="100" aria-label="Animation speed"><span class="speed-value"></span></div><details class="drawing"><summary>20 × 20 · Pixel editor</summary><p class="hint">Experimental full image upload. Colors are reduced to the controller palette.</p><div class="line"><input class="brush" type="color" value="#ff0000" aria-label="Brush color"><button class="clear">Clear</button><button class="export">Export JSON</button><button class="import">Import JSON</button><button class="image-import">Import image</button><input class="image-file" type="file" accept="image/png,image/jpeg,image/webp" hidden><input class="file" type="file" accept=".json,application/json" hidden></div><canvas width="20" height="20"></canvas><button class="send-image">Send image (experimental)</button></details><details class="text-editor"><summary>Scrolling text (experimental)</summary><input class="text-message" maxlength="32" value="HELLO"><select class="text-mode"><option value="0">Mode 0</option><option value="1">Mode 1</option><option value="2">Mode 2</option><option value="3">Mode 3</option><option value="4">Mode 4</option><option value="5">Mode 5</option></select><label>Speed <input class="text-speed" type="range" min="0" max="100" value="50"></label><label>Text color <input class="text-color" type="color" value="#ffffff"></label><label>Background <input class="text-bg" type="color" value="#000000"></label><button class="send-text">Send text</button></details>
       <div class="error" role="alert"></div>
     </div></ha-card>`;
     const q = s => this.shadowRoot.querySelector(s);
@@ -92,6 +92,22 @@ class HelloFairyCard extends HTMLElement {
         this.pixels=Array.from({length:400},(_,i)=>"#"+[0,1,2].map(j=>data[i*4+j].toString(16).padStart(2,"0")).join(""));
         this.draw();q(".error").textContent="";
       }catch(err){q(".error").textContent=String(err);}finally{bitmap?.close();e.target.value="";}
+    };
+    q(".send-text").onclick=async()=>{
+      const address=this.config.address;
+      const button=q(".send-text");button.disabled=true;
+      try{
+        const canvas=document.createElement("canvas");canvas.width=16;canvas.height=16;
+        const ctx=canvas.getContext("2d",{willReadFrequently:true});
+        const glyphs=Array.from(q(".text-message").value).map(ch=>{
+          ctx.clearRect(0,0,16,16);ctx.font="bold 15px sans-serif";ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillStyle="#fff";ctx.fillText(ch,8,8,16);
+          const data=ctx.getImageData(0,0,16,16).data;let out="";
+          for(let x=0;x<16;x++){let bits=0;for(let y=0;y<16;y++)if(data[(y*16+x)*4+3]>=128)bits|=1<<y;out+=bits.toString(16).padStart(4,"0");}return out;
+        });
+        const palette=hex=>{const [r,g,b]=[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16));const hi=Math.max(r,g,b),lo=Math.min(r,g,b),d=hi-lo;if(hi<26)return 254;if(d/hi<.15)return 255;let h=hi===r?(g-b)/d:hi===g?2+(b-r)/d:4+(r-g)/d;return Math.round(((h+6)%6)*30)%180;};
+        await this._hass.callService("hello_fairy_universal","show_text",{address,glyphs,mode:Number(q(".text-mode").value),speed:Number(q(".text-speed").value),brightness:Math.max(15,Number(q(".brightness").value)||100),foreground:palette(q(".text-color").value),background:palette(q(".text-bg").value)});
+        q(".error").textContent="Text sent; check curtain.";
+      }catch(err){q(".error").textContent=err?.message||String(err);}finally{button.disabled=false;}
     };
     q(".send-image").onclick=async()=>{
       const address=this.config.address;
