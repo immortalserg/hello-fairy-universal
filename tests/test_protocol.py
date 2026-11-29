@@ -28,6 +28,12 @@ class ProtocolTest(unittest.TestCase):
             with self.assertRaises(ValueError):
                 pixels.Pattern.from_json({**pattern, "pixels": invalid})
 
+    def test_capture_matrix(self):
+        colors = ["#ff0000", "#00ff00", "#0000ff", "#ffff00", "#ffffff"] + ["#000000"] * 395
+        pattern = pixels.Pattern.from_json({"width":20,"height":20,"pixels":colors})
+        frames = pixels.preview_frames(pattern)
+        self.assertEqual([x.hex() for x in frames], ["aad0040064640349","aad0040064640147","aac4006e","aad0040064640046","aada040100000089","aada040100143cd9","aada040100287829","aada0401003c1ee3","aada04010050ffd8","aad004006464044a","aad0040064640147"])
+
     def test_packet_checksum(self):
         self.assertEqual(protocol.packet(0x01), bytes.fromhex("aa0100ab"))
         self.assertEqual(protocol.power_command(True), bytes.fromhex("aa020101ae"))
@@ -56,7 +62,7 @@ class ProtocolTest(unittest.TestCase):
             raw = protocol.preset_command(5, percent)
             decoded = protocol.validate(raw)
             self.assertEqual(int.from_bytes(decoded[1][2:4], "big"), percent * 10)
-            status = protocol.parse_status(protocol.packet(1, bytes((0,0,0,1,2,5)) + decoded[1][2:4]))
+            status = protocol.parse_status(protocol.packet(1, bytes((0,0,0,1,2,5,0,percent))))
             self.assertEqual(status.brightness, percent)
             self.assertEqual(status.preset, 5)
 
@@ -78,7 +84,7 @@ class ProtocolTest(unittest.TestCase):
     def test_scene_packet(self):
         self.assertEqual(
             protocol.preset_command(17, 100),
-            bytes.fromhex("aa0304021103e890"),
+            bytes.fromhex("aa0304021103e8af"),
         )
 
     def test_status(self):

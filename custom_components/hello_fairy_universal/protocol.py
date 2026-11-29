@@ -114,7 +114,7 @@ def parse_status(raw: bytes) -> LightStatus | None:
             on=bool(payload[3]),
             mode=mode,
             preset=payload[5],
-            brightness=round(value / 10) if 0 <= value <= 1000 else None,
+            brightness=value if 0 <= value <= 100 else None,
         )
     if mode == 1:
         if len(payload) < 11:

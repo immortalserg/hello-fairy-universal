@@ -4,6 +4,7 @@ from homeassistant.exceptions import HomeAssistantError
 from .const import DOMAIN
 from .protocol import countdown_command, music_command
 from .models import describe
+from .pixels import Pattern, preview_frames
 
 def async_register_services(hass):
     if hass.services.has_service(DOMAIN, "set_countdown"):
@@ -47,7 +48,14 @@ def async_register_services(hass):
     }))
 
     async def preview(call):
-        raise HomeAssistantError("Matrix upload disabled: controller freeze reported. Power cycle the curtain if necessary.")
+        coordinator = get_coordinator(call)
+        if coordinator.data.identity.firmware != "4.7.2":
+            raise HomeAssistantError("Test restricted to firmware 4.7.2")
+        try:
+            frames = preview_frames(Pattern.from_json({"width": 20, "height": 20, "pixels": call.data["pixels"]}), call.data["brightness"])
+        except ValueError as exc:
+            raise HomeAssistantError(str(exc)) from exc
+        await coordinator.command(frames)
 
     hass.services.async_register(DOMAIN, "preview_image", preview, schema=vol.Schema({
         vol.Required("address"): str,

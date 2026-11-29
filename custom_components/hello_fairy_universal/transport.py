@@ -24,6 +24,7 @@ from .protocol import (
     parse_status,
     parse_speed,
     speed_command,
+    validate,
 )
 
 
@@ -74,9 +75,19 @@ async def transact(
             # No transparent retries: sending an extra power/scene command might
             # have effects the controller cannot report unambiguously.
             if isinstance(write_command, tuple):
+                # Verify the exact controller on this connection before any DIY write.
+                await send(packet(0))
+                fresh = await await_reply(parse_identity)
+                if not isinstance(fresh, DeviceIdentity) or not describe(fresh).supports_curtain_presets or fresh.firmware != "4.7.2":
+                    raise ConnectionError("DIY test requires verified 25025 firmware 4.7.2")
+                known_identity = fresh
                 for raw in write_command:
                     await send(raw)
-                    await asyncio.sleep(0.05)
+                    if raw[1] == 0xD0:
+                        ack = await await_reply(lambda frame: 1 if validate(frame) == (0xD0, b"") else None)
+                        if ack is None:
+                            raise TimeoutError("No D0 acknowledgement; DIY test stopped")
+                    await asyncio.sleep(0.35 if raw[1] != 0xDA else 0.30)
             else:
                 await send(write_command)
         identity = known_identity
