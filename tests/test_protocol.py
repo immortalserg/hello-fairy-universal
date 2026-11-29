@@ -51,6 +51,15 @@ class ProtocolTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             protocol.music_command(16, False, 50, 100, 120, 1000)
 
+    def test_preset_brightness_scale(self):
+        for percent in (0, 1, 15, 50, 100):
+            raw = protocol.preset_command(5, percent)
+            decoded = protocol.validate(raw)
+            self.assertEqual(int.from_bytes(decoded[1][2:4], "big"), percent * 10)
+            status = protocol.parse_status(protocol.packet(1, bytes((0,0,0,1,2,5)) + decoded[1][2:4]))
+            self.assertEqual(status.brightness, percent)
+            self.assertEqual(status.preset, 5)
+
     def test_hsv_brightness_scale(self):
         for percent in (1, 15, 50, 100):
             payload = protocol.validate(protocol.hsv_command(120, 1000, percent))[1]
@@ -69,7 +78,7 @@ class ProtocolTest(unittest.TestCase):
     def test_scene_packet(self):
         self.assertEqual(
             protocol.preset_command(17, 100),
-            bytes.fromhex("aa03040211006428"),
+            bytes.fromhex("aa0304021103e890"),
         )
 
     def test_status(self):

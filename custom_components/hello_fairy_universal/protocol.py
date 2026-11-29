@@ -56,8 +56,8 @@ def power_command(enabled: bool) -> bytes:
 def preset_command(number: int, brightness_percent: int = 100) -> bytes:
     if not 1 <= number <= 255 or not 0 <= brightness_percent <= 100:
         raise ValueError("Preset must be 1..255 and brightness 0..100")
-    # 0x03 / mode 2 / preset / brightness, big-endian percent.
-    return packet(0x03, bytes((2, number)) + brightness_percent.to_bytes(2, "big"))
+    # 0x03 / mode 2 / preset / brightness in tenths of a percent.
+    return packet(0x03, bytes((2, number)) + (brightness_percent * 10).to_bytes(2, "big"))
 
 
 def hsv_command(hue: int, saturation: int, brightness_percent: int) -> bytes:
@@ -114,7 +114,7 @@ def parse_status(raw: bytes) -> LightStatus | None:
             on=bool(payload[3]),
             mode=mode,
             preset=payload[5],
-            brightness=value if 0 <= value <= 100 else None,
+            brightness=round(value / 10) if 0 <= value <= 1000 else None,
         )
     if mode == 1:
         if len(payload) < 11:
