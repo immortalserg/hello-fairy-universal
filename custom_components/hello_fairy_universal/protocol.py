@@ -27,6 +27,9 @@ class LightStatus:
     preset: int | None = None
     hue: int | None = None
     saturation: int | None = None
+    music_mode: int | None = None
+    music_auto: bool | None = None
+    sensitivity: int | None = None
 
 
 def packet(command: int, data: bytes = b"") -> bytes:
@@ -126,6 +129,14 @@ def parse_status(raw: bytes) -> LightStatus | None:
             hue=hue if hue <= 359 else None,
             saturation=saturation if saturation <= 1000 else None,
         )
+    if mode == 3:
+        if len(payload) < 13 or payload[5] & 15 not in (0, 1):
+            return None
+        return LightStatus(on=bool(payload[3]), mode=3,
+            music_mode=payload[5] >> 4, music_auto=bool(payload[5] & 15),
+            sensitivity=payload[6], brightness=int.from_bytes(payload[7:9], "big"),
+            hue=int.from_bytes(payload[9:11], "big"),
+            saturation=int.from_bytes(payload[11:13], "big"))
     return LightStatus(on=bool(payload[3]), mode=mode)
 
 
@@ -188,3 +199,14 @@ def parse_countdown(raw: bytes) -> int | None:
         return None
     value = int.from_bytes(frame[1][:4], "big", signed=True)
     return value if value >= 0 else None
+
+
+def music_command(mode: int, auto: bool, sensitivity: int, brightness: int, hue: int, saturation: int) -> bytes:
+    """Encode music settings; supported mode IDs depend on the controller."""
+    for value, maximum in ((mode, 15), (sensitivity, 255), (brightness, 100), (hue, 359), (saturation, 1000)):
+        if type(value) is not int or not 0 <= value <= maximum:
+            raise ValueError("Music parameter out of range")
+    if type(auto) is not bool:
+        raise ValueError("Auto must be boolean")
+    return packet(3, bytes((3, mode * 16 + int(auto), sensitivity)) +
+                  b"".join(v.to_bytes(2, "big") for v in (brightness, hue, saturation)))

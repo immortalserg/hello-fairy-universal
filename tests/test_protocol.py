@@ -43,6 +43,14 @@ class ProtocolTest(unittest.TestCase):
             with self.assertRaises(ValueError):
                 protocol.countdown_command(duration, False)
 
+    def test_music(self):
+        payload = bytes.fromhex("0331320064007803e8")
+        self.assertEqual(protocol.validate(protocol.music_command(3, True, 50, 100, 120, 1000)), (3, payload))
+        status = protocol.parse_status(protocol.packet(1, bytes((0,0,0,1)) + payload))
+        self.assertEqual((status.music_mode, status.music_auto, status.sensitivity), (3, True, 50))
+        with self.assertRaises(ValueError):
+            protocol.music_command(16, False, 50, 100, 120, 1000)
+
     def test_speed(self):
         self.assertEqual(protocol.speed_command(), bytes.fromhex("aa0c00b6"))
         self.assertEqual(protocol.speed_command(50), bytes.fromhex("aa0c0132e9"))
