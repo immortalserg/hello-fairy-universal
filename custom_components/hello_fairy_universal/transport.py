@@ -26,6 +26,8 @@ from .protocol import (
     speed_command,
     validate,
     brightness_command,
+    setting_command,
+    parse_setting,
 )
 
 
@@ -38,7 +40,7 @@ async def transact(
     write_command: bytes | tuple[bytes, ...] | None = None,
     known_identity: DeviceIdentity | None = None,
     brightness_percent: int | None = None,
-) -> tuple[DeviceIdentity | None, LightStatus | None, int | None]:
+) -> tuple[DeviceIdentity | None, LightStatus | None, int | None, bool | None, bool | None]:
     """Send at most one state-changing command, then read controller state."""
     client: BleakClient = await establish_connection(
         BleakClient, device, device.address, max_attempts=2
@@ -104,6 +106,10 @@ async def transact(
                     await asyncio.sleep(0.35 if raw[1] != 0xDA else 0.30)
             else:
                 await send(write_command)
+                if write_command[1] in (0xE0, 0x0F):
+                    reply = await await_reply(lambda frame: parse_setting(frame, write_command[1]))
+                    if reply != write_command[3]:
+                        raise ConnectionError("Hardware setting not confirmed")
         identity = known_identity
         if identity is None:
             await send(packet(0x00))
@@ -118,6 +124,13 @@ async def transact(
             reply = await await_reply(parse_speed, timeout=1.5)
             if isinstance(reply, int):
                 speed = reply
-        return identity, status if isinstance(status, LightStatus) else None, speed
+        settings = [None, None]
+        if describe(identity).supports_curtain_presets and identity.firmware == "4.7.2":
+            for i, cmd in enumerate((0xE0, 0x0F)):
+                await send(setting_command(cmd))
+                reply = await await_reply(lambda frame: parse_setting(frame, cmd), timeout=1.5)
+                if reply is not None:
+                    settings[i] = bool(reply)
+        return identity, status if isinstance(status, LightStatus) else None, speed, *settings
     finally:
         await client.disconnect()

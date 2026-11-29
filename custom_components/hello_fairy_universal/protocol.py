@@ -221,3 +221,16 @@ def brightness_command(status: LightStatus, percent: int) -> bytes:
     if status.mode == 3 and None not in (status.music_mode, status.music_auto, status.sensitivity, status.hue, status.saturation):
         return music_command(status.music_mode, status.music_auto, status.sensitivity, percent, status.hue, status.saturation)
     raise ValueError("Brightness change unsupported for current controller mode")
+
+
+def setting_command(command: int, enabled: bool | None = None) -> bytes:
+    if command not in (0xE0, 0x0F):
+        raise ValueError("Unknown hardware setting")
+    return packet(command, b"" if enabled is None else bytes((int(enabled),)))
+
+
+def parse_setting(raw: bytes, command: int) -> int | None:
+    frame = validate(raw)
+    if frame and frame[0] == command and frame[1] in (b"\x00", b"\x01"):
+        return frame[1][0]
+    return None

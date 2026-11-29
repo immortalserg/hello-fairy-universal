@@ -27,6 +27,8 @@ class Snapshot:
     identity: DeviceIdentity | None = None
     status: LightStatus | None = None
     speed: int | None = None
+    mirror: bool | None = None
+    remote: bool | None = None
 
 
 class FairyCoordinator(DataUpdateCoordinator[Snapshot]):
@@ -79,7 +81,7 @@ class FairyCoordinator(DataUpdateCoordinator[Snapshot]):
                 "Bluetooth address not visible. Check the device and Bluetooth proxy."
             )
         try:
-            identity, status, speed = await transact(
+            identity, status, speed, mirror, remote = await transact(
                 device, write_command=write_command, known_identity=self._identity, brightness_percent=brightness_percent
             )
         except (BleakError, OSError, TimeoutError, ConnectionError) as exc:
@@ -89,7 +91,7 @@ class FairyCoordinator(DataUpdateCoordinator[Snapshot]):
         if status is None:
             raise UpdateFailed("No valid status response from the controller")
         self._update_registry(identity)
-        return Snapshot(identity=self._identity, status=status, speed=speed)
+        return Snapshot(identity=self._identity, status=status, speed=speed, mirror=mirror, remote=remote)
 
     async def _async_update_data(self) -> Snapshot:
         async with self._lock:

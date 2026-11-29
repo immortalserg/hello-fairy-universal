@@ -39,6 +39,14 @@ class ProtocolTest(unittest.TestCase):
             self.assertEqual(entries[addr*3:addr*3+3], addr.to_bytes(2,"big")+bytes((color,)))
         self.assertTrue(all(protocol.validate(f) is not None for f in frames))
 
+    def test_hardware_settings(self):
+        for cmd, read, on, off in ((0xe0,"aae0008a","aae001018c","aae001008b"),(0x0f,"aa0f00b9","aa0f0101bb","aa0f0100ba")):
+            self.assertEqual(protocol.setting_command(cmd).hex(), read)
+            self.assertEqual(protocol.setting_command(cmd, True).hex(), on)
+            self.assertEqual(protocol.setting_command(cmd, False).hex(), off)
+            self.assertEqual(protocol.parse_setting(bytes.fromhex(on), cmd), 1)
+            self.assertEqual(protocol.parse_setting(bytes.fromhex(off), cmd), 0)
+
     def test_packet_checksum(self):
         self.assertEqual(protocol.packet(0x01), bytes.fromhex("aa0100ab"))
         self.assertEqual(protocol.power_command(True), bytes.fromhex("aa020101ae"))
