@@ -17,7 +17,17 @@ models = importlib.import_module(f"{PACKAGE}.models")
 discovery = importlib.import_module(f"{PACKAGE}.discovery")
 
 
+pixels = importlib.import_module(f"{PACKAGE}.pixels")
+
+
 class ProtocolTest(unittest.TestCase):
+    def test_matrix_pattern(self):
+        pattern = {"width": 20, "height": 20, "pixels": ["#123456"] * 400}
+        self.assertEqual(pixels.Pattern.from_json(pattern).rgb, bytes.fromhex("123456") * 400)
+        for invalid in (["#000000"] * 399, ["#invalid"] * 400):
+            with self.assertRaises(ValueError):
+                pixels.Pattern.from_json({**pattern, "pixels": invalid})
+
     def test_packet_checksum(self):
         self.assertEqual(protocol.packet(0x01), bytes.fromhex("aa0100ab"))
         self.assertEqual(protocol.power_command(True), bytes.fromhex("aa020101ae"))
