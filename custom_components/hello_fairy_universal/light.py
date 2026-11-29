@@ -59,6 +59,8 @@ class FairyLight(CoordinatorEntity[FairyCoordinator], LightEntity):
         return {
             "model": describe(identity).label,
             "firmware": identity.firmware,
+            "bluetooth_address": self.coordinator.address,
+            "image_catalog_supported": identity.model_id == "25025" and identity.firmware == "4.7.2" and identity.columns == 20 and identity.rows == 20,
             "matrix_dimensions": f"{identity.columns}×{identity.rows}",
             "led_count": identity.led_count,
             "active_effect_number": self.coordinator.data.status.preset if self.coordinator.data.status else None,

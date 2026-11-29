@@ -83,7 +83,7 @@ class HelloFairyCard extends HTMLElement {
     };
     const dirs=Array.from(this.shadowRoot.querySelectorAll("[data-dir]"));
     const syncDirs=()=>{q(".catalog-directions").hidden=!HF_IMAGE_CATALOG.some(v=>v.key===this.catalogEffect&&v.frames===1);dirs.forEach(b=>b.classList.toggle("on",b.dataset.dir===direction));};
-    const sendCatalog=()=>enqueue("select_image",{address:this.config.address,group:Number(this.catalogEffect.split(":")[0]),effect:Number(this.catalogEffect.split(":")[1]),direction,speed:Number(q(".speed").value),brightness:Math.max(15,Number(q(".brightness").value))});
+    const sendCatalog=()=>enqueue("select_image",{address:this.config.address||this.state?.attributes.bluetooth_address,group:Number(this.catalogEffect.split(":")[0]),effect:Number(this.catalogEffect.split(":")[1]),direction,speed:Number(q(".speed").value),brightness:Math.max(15,Number(q(".brightness").value))});
     dirs.forEach(b=>b.onclick=()=>{direction=b.dataset.dir;syncDirs();sendCatalog();});
     syncDirs();
     const textModes=Array.from(this.shadowRoot.querySelectorAll("[data-text-mode]"));
@@ -129,7 +129,7 @@ class HelloFairyCard extends HTMLElement {
       }catch(err){q(".error").textContent=String(err);}finally{bitmap?.close();e.target.value="";}
     };
     q(".send-text").onclick=async()=>{
-      const address=this.config.address;
+      const address=this.config.address||this.state?.attributes.bluetooth_address;
       const button=q(".send-text");
       try{
         const canvas=document.createElement("canvas");canvas.width=16;canvas.height=16;
@@ -172,7 +172,7 @@ class HelloFairyCard extends HTMLElement {
     q(".name").textContent=this.config.name||a.friendly_name||this.config.entity;
     const meta=[a.model,a.firmware,a.matrix_dimensions].filter(Boolean);
     for(const key of ["model_entity","firmware_entity","matrix_entity"]){const v=this._hass.states[this.config[key]]?.state;if(v&&!["unknown","unavailable"].includes(v))meta.push(v);}
-    q(".meta").textContent=available?[...new Set(meta)].join(" · "):"Unavailable";
+    q(".meta").textContent=available?[...new Set(meta),"Card 0.1.22"].join(" · "):"Unavailable";
     q(".power").classList.toggle("on",state?.state==="on");
     q(".power").setAttribute("aria-pressed",String(state?.state==="on"));
     const pct=Math.round((a.brightness??255)*100/255);
@@ -180,7 +180,7 @@ class HelloFairyCard extends HTMLElement {
     if(Array.isArray(a.rgb_color)&&this.shadowRoot.activeElement!==q(".color"))q(".color").value="#"+a.rgb_color.map(v=>Math.round(v).toString(16).padStart(2,"0")).join("");
     const list=Array.isArray(a.effect_list)?a.effect_list:[];
     const select=q(".effects");
-    const compatible=a.firmware==="4.7.2"&&a.matrix_dimensions==="20×20"&&this.config.address;
+    const compatible=a.image_catalog_supported===true || (a.firmware==="4.7.2"&&a.matrix_dimensions==="20×20");
     if(!compatible)this.catalogEffect=null;
     const images=compatible?HF_IMAGE_CATALOG:[];
     const signature=JSON.stringify([list,images]);
