@@ -1,0 +1,43 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Add Hello Fairy device",
+        "description": "Enter the Bluetooth address. The light must be powered and visible to Home Assistant's Bluetooth adapter or proxy.",
+        "data": {
+          "address": "Bluetooth address",
+          "name": "Device name"
+        }
+      },
+      "bluetooth_confirm": {
+        "title": "Hello Fairy device discovered",
+        "description": "Add the detected Bluetooth device?"
+      }
+    },
+    "error": {
+      "invalid_address": "Enter a Bluetooth MAC address"
+    },
+    "abort": {
+      "already_configured": "This device is already configured"
+    }
+  },
+  "entity": {
+    "sensor": {
+      "model_id": {
+        "name": "Model ID"
+      },
+      "device_family": {
+        "name": "Device type"
+      },
+      "firmware": {
+        "name": "Firmware"
+      },
+      "led_count": {
+        "name": "LED count"
+      },
+      "matrix": {
+        "name": "Matrix dimensions"
+      }
+    }
+  }
+}

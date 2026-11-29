@@ -1,0 +1,43 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Добавить устройство Hello Fairy",
+        "description": "Укажите Bluetooth-адрес устройства. Оно должно быть включено и видно через Bluetooth или ESPHome Bluetooth Proxy.",
+        "data": {
+          "address": "Адрес Bluetooth",
+          "name": "Название устройства"
+        }
+      },
+      "bluetooth_confirm": {
+        "title": "Устройство Hello Fairy найдено",
+        "description": "Добавить обнаруженное Bluetooth-устройство?"
+      }
+    },
+    "error": {
+      "invalid_address": "Введите корректный Bluetooth MAC-адрес"
+    },
+    "abort": {
+      "already_configured": "Устройство уже настроено"
+    }
+  },
+  "entity": {
+    "sensor": {
+      "model_id": {
+        "name": "Идентификатор модели"
+      },
+      "device_family": {
+        "name": "Тип устройства"
+      },
+      "firmware": {
+        "name": "Прошивка"
+      },
+      "led_count": {
+        "name": "Количество светодиодов"
+      },
+      "matrix": {
+        "name": "Размеры матрицы"
+      }
+    }
+  }
+}
