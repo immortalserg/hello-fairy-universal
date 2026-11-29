@@ -10,6 +10,7 @@ class HelloFairyCard extends HTMLElement {
     if (!config.entity) throw new Error("Select a light entity");
     this.config = config;
     this.galleryGroup=null;
+    this.loadPreviews();
     this.render();
   }
   set hass(value) {
@@ -17,6 +18,11 @@ class HelloFairyCard extends HTMLElement {
     if (!this.shadowRoot.querySelector("ha-card")) this.render();
     this.update();
   }
+  async loadPreviews(){
+    try{const response=await fetch("/local/hello-fairy-previews.json");if(!response.ok)return;const data=await response.json();this.previews=Object.fromEntries(Object.entries(data).filter(([key,frames])=>/^\d+:\d+$/.test(key)&&Array.isArray(frames)&&frames.length<=32&&frames.every(f=>typeof f==="string"&&/^[0-9a-f]{2400}$/i.test(f))));this.shadowRoot.querySelector(".gallery-grid")?.removeAttribute("data-signature");this.update();}catch(e){}
+  }
+  disconnectedCallback(){clearInterval(this.previewTimer);this.shadowRoot.querySelector(".gallery-grid")?.removeAttribute("data-signature");}
+  connectedCallback(){this.update();}
   getCardSize() { return 5; }
   static getStubConfig(hass) {
     return {entity: Object.keys(hass.states).find(k => k.startsWith("light.")) || ""};
@@ -68,19 +74,28 @@ class HelloFairyCard extends HTMLElement {
       const grid=q(".gallery-grid"), group=this.galleryGroup;
       const icons=["🎅","🎃","🥚","❤️","🦃","☘️","🚩","🎭","🌙","👪","👪","🐾","🔬","🎆","🏪"];
       const items=group?images.filter(v=>v.group===group):images.filter((v,i,a)=>a.findIndex(x=>x.group===v.group)===i);
-      const signature=JSON.stringify([group,items.map(v=>v.key),this.catalogEffect]);
+      const signature=JSON.stringify([group,items.map(v=>v.key),this.catalogEffect,!!this.previews,this.config.preview_animation,this.config.gallery_columns,this.config.gallery_labels]);
       if(grid.dataset.signature===signature)return;
       grid.dataset.signature=signature;
+      clearInterval(this.previewTimer);
+      grid.style.gridTemplateColumns="repeat("+([2,3,4].includes(Number(this.config.gallery_columns))?Number(this.config.gallery_columns):3)+",minmax(0,1fr))";
       q(".gallery-nav").hidden=!group;
       q(".gallery-title").textContent=items[0]?.category||"";
       grid.replaceChildren(...items.map(v=>{
         const b=document.createElement("button"), symbol=document.createElement("span"), label=document.createElement("span");
         symbol.className="symbol";symbol.textContent=group?(v.frames>1?"▶":"▦"):icons[v.group-1]||"✦";
-        label.textContent=group?v.name:v.category;b.append(symbol,label);
+        label.textContent=group?v.name:v.category;
+        const frames=this.previews?.[v.key];
+        if(frames?.length){const canvas=document.createElement("canvas");canvas.width=canvas.height=20;canvas.dataset.preview=v.key;canvas.style.cssText="width:100%;max-width:100px;aspect-ratio:1;image-rendering:pixelated";b.append(canvas);}else b.append(symbol);
+        if(this.config.gallery_labels!==false)b.append(label);
+        b.setAttribute("aria-label",label.textContent);
         b.classList.toggle("on",group&&this.catalogEffect===v.key);
         b.onclick=()=>{if(group){chooseEffect("image:"+v.key);}else{this.galleryGroup=v.group;this.update();}};
         return b;
       }));
+      let tick=0;
+      const draw=()=>{for(const canvas of grid.querySelectorAll("canvas[data-preview]")){const frames=this.previews[canvas.dataset.preview],frame=frames[tick%frames.length],ctx=canvas.getContext("2d");for(let i=0;i<400;i++){ctx.fillStyle="#"+frame.slice(i*6,i*6+6);ctx.fillRect(i%20,Math.floor(i/20),1,1);}}tick++;};
+      draw();if(this.config.preview_animation!==false&&this.isConnected)this.previewTimer=setInterval(draw,400);
     };
     for(const [selector,delta] of [[".prev",-1],[".next",1]])q(selector).onclick=()=>{
       const list=Array.from(q(".effects").options).map(o=>o.value).filter(Boolean);
@@ -193,7 +208,7 @@ class HelloFairyCard extends HTMLElement {
     q(".name").textContent=this.config.name||a.friendly_name||this.config.entity;
     const meta=[a.model,a.firmware,a.matrix_dimensions].filter(Boolean);
     for(const key of ["model_entity","firmware_entity","matrix_entity"]){const v=this._hass.states[this.config[key]]?.state;if(v&&!["unknown","unavailable"].includes(v))meta.push(v);}
-    q(".meta").textContent=available?[...new Set(meta),"Card 0.1.24"].join(" · "):"Unavailable";
+    q(".meta").textContent=available?[...new Set(meta),"Card 0.1.25"].join(" · "):"Unavailable";
     q(".power").classList.toggle("on",state?.state==="on");
     q(".power").setAttribute("aria-pressed",String(state?.state==="on"));
     const pct=Math.round((a.brightness??255)*100/255);
@@ -210,7 +225,7 @@ class HelloFairyCard extends HTMLElement {
     const gallery=this.config.effect_view==="gallery"&&images.length>0;
     q(".gallery").hidden=!gallery;
     q(".scenes").hidden=gallery||(!list.length&&!images.length);
-    if(gallery)this.renderGallery(images);
+    if(gallery)this.renderGallery(images);else{clearInterval(this.previewTimer);q(".gallery-grid").removeAttribute("data-signature");}
     const speed=this._hass.states[this.config.speed_entity];
     q(".speed-row").hidden=(gallery&&!this.galleryGroup)||!this.catalogEffect&&(!speed||!Number.isFinite(Number(speed.state)));
     if(!this.catalogEffect&&speed&&this.shadowRoot.activeElement!==q(".speed")){q(".speed").value=Number(speed.state);q(".speed-value").textContent=speed.state+"%";}
@@ -231,9 +246,9 @@ class HelloFairyCardEditor extends HTMLElement {
       this.append(this.form);
     }
     this.form.hass=this._hass;
-    this.form.schema=[{name:"entity",required:true,selector:{entity:{domain:"light"}}},{name:"name",selector:{text:{}}},...["model_entity","firmware_entity","matrix_entity"].map(name=>({name,selector:{entity:{domain:"sensor"}}})),{name:"speed_entity",selector:{entity:{domain:"number"}}},{name:"effect_view",selector:{select:{options:[{value:"list",label:"List"},{value:"gallery",label:"Gallery"}]}}},{name:"matrix_editor",selector:{boolean:{}}},{name:"address",selector:{text:{}}}];
+    this.form.schema=[{name:"entity",required:true,selector:{entity:{domain:"light"}}},{name:"name",selector:{text:{}}},...["model_entity","firmware_entity","matrix_entity"].map(name=>({name,selector:{entity:{domain:"sensor"}}})),{name:"speed_entity",selector:{entity:{domain:"number"}}},{name:"effect_view",selector:{select:{options:[{value:"list",label:"List"},{value:"gallery",label:"Gallery"}]}}},{name:"gallery_columns",selector:{number:{min:2,max:4,step:1,mode:"box"}}},{name:"gallery_labels",selector:{boolean:{}}},{name:"preview_animation",selector:{boolean:{}}},{name:"matrix_editor",selector:{boolean:{}}},{name:"address",selector:{text:{}}}];
     this.form.data=this.config;
-    this.form.computeLabel=s=>({entity:"Light",name:"Card title",model_entity:"Model sensor",firmware_entity:"Firmware sensor",matrix_entity:"Matrix sensor",speed_entity:"Animation speed",effect_view:"Effect selection layout",matrix_editor:"Show 20×20 local editor",address:"Bluetooth address"})[s.name];
+    this.form.computeLabel=s=>({entity:"Light",name:"Card title",model_entity:"Model sensor",firmware_entity:"Firmware sensor",matrix_entity:"Matrix sensor",speed_entity:"Animation speed",effect_view:"Effect selection layout",gallery_columns:"Gallery columns",gallery_labels:"Show effect names",preview_animation:"Animated previews",matrix_editor:"Show 20×20 local editor",address:"Bluetooth address"})[s.name];
   }
 }
 if(!customElements.get("hello-fairy-card"))customElements.define("hello-fairy-card",HelloFairyCard);
