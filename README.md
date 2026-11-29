@@ -28,8 +28,8 @@ Other product families are recognized as generic controllers until their packet 
 
 **Note:** This is an early implementation; automated pure-Python protocol tests are provided, but physical hardware compatibility with particular firmware versions still requires validation. Do not delete an existing working Home Assistant integration until the replacement has been tested. Replacing a repository does not automatically migrate HACS installations.
 
-## Conditions of use
+## License
 
-Данный проект предоставляется «как есть» для личного использования. Пожалуйста, соблюдайте условия обслуживания производителя оригинального устройства.
+The original source code of this project is licensed under the [MIT License](LICENSE).
 
-This does not purport to license third-party assets or code and does not by itself establish an OSI-approved open-source license.
+This license does not cover third-party software, manufacturer assets or trademarks. Please respect applicable manufacturer terms when using the devices.
