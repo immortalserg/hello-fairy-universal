@@ -45,3 +45,16 @@ def async_register_services(hass):
         vol.Optional("saturation", default=1000): vol.All(int, vol.Range(min=0, max=1000)),
         vol.Required("experimental_confirmation"): vol.All(bool, vol.In([True])),
     }))
+
+    async def preview(call):
+        from .pixels import Pattern, preview_frames
+        coordinator = get_coordinator(call)
+        pattern = Pattern.from_json({"width": 20, "height": 20, "pixels": call.data["pixels"]})
+        await coordinator.command(preview_frames(pattern, call.data["brightness"]))
+
+    hass.services.async_register(DOMAIN, "preview_image", preview, schema=vol.Schema({
+        vol.Required("address"): str,
+        vol.Required("pixels"): vol.All([str], vol.Length(min=400, max=400)),
+        vol.Optional("brightness", default=100): vol.All(int, vol.Range(min=1, max=100)),
+        vol.Required("experimental_confirmation"): vol.All(bool, vol.In([True])),
+    }))

@@ -71,7 +71,7 @@ class FairyCoordinator(DataUpdateCoordinator[Snapshot]):
             hw_version=identity.model_id,
         )
 
-    async def _exchange(self, write_command: bytes | None) -> Snapshot:
+    async def _exchange(self, write_command: bytes | tuple[bytes, ...] | None) -> Snapshot:
         self._check_ownership()
         device = self._device()
         if device is None:
@@ -95,7 +95,7 @@ class FairyCoordinator(DataUpdateCoordinator[Snapshot]):
         async with self._lock:
             return await self._exchange(None)
 
-    async def command(self, raw: bytes) -> None:
+    async def command(self, raw: bytes | tuple[bytes, ...]) -> None:
         async with self._lock:
             snapshot = await self._exchange(raw)
             self.async_set_updated_data(snapshot)

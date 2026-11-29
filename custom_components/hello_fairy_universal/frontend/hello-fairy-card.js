@@ -43,7 +43,7 @@ class HelloFairyCard extends HTMLElement {
       <div class="line"><ha-icon icon="mdi:brightness-6"></ha-icon><input class="brightness" aria-label="Brightness" type="range" min="1" max="100"><span class="percent"></span></div>
       <div class="line"><label>RGB <input class="color" type="color" aria-label="Light color"></label></div>
       <div class="line scenes"><button class="prev" aria-label="Previous effect">‹</button><select class="effects" aria-label="Effect"></select><button class="next" aria-label="Next effect">›</button></div>
-      <div class="line speed-row"><ha-icon icon="mdi:speedometer"></ha-icon><input class="speed" type="range" min="0" max="100" aria-label="Animation speed"><span class="speed-value"></span></div><details class="drawing"><summary>20 × 20 · Pixel editor</summary><p class="hint">Local drawing preview only. Sending to the controller is not implemented.</p><div class="line"><input class="brush" type="color" value="#ff0000" aria-label="Brush color"><button class="clear">Clear</button><button class="export">Export JSON</button><button class="import">Import JSON</button><button class="image-import">Import image</button><input class="image-file" type="file" accept="image/png,image/jpeg,image/webp" hidden><input class="file" type="file" accept=".json,application/json" hidden></div><canvas width="20" height="20"></canvas></details>
+      <div class="line speed-row"><ha-icon icon="mdi:speedometer"></ha-icon><input class="speed" type="range" min="0" max="100" aria-label="Animation speed"><span class="speed-value"></span></div><details class="drawing"><summary>20 × 20 · Pixel editor</summary><p class="hint">Experimental BLE preview. Requires the Bluetooth address in card settings.</p><div class="line"><input class="brush" type="color" value="#ff0000" aria-label="Brush color"><button class="clear">Clear</button><button class="export">Export JSON</button><button class="import">Import JSON</button><button class="image-import">Import image</button><input class="image-file" type="file" accept="image/png,image/jpeg,image/webp" hidden><input class="file" type="file" accept=".json,application/json" hidden></div><canvas width="20" height="20"></canvas><button class="send-image">Send to device (experimental)</button></details>
       <div class="error" role="alert"></div>
     </div></ha-card>`;
     const q = s => this.shadowRoot.querySelector(s);
@@ -92,6 +92,14 @@ class HelloFairyCard extends HTMLElement {
         this.pixels=Array.from({length:400},(_,i)=>"#"+[0,1,2].map(j=>data[i*4+j].toString(16).padStart(2,"0")).join(""));
         this.draw();q(".error").textContent="";
       }catch(err){q(".error").textContent=String(err);}finally{bitmap?.close();e.target.value="";}
+    };
+    q(".send-image").onclick=async()=>{
+      const address=this.config.address;
+      if(!address){q(".error").textContent="Set Bluetooth address in card settings";return;}
+      const button=q(".send-image");button.disabled=true;button.textContent="Sending…";
+      try{await this._hass.callService("hello_fairy_universal","preview_image",{address,pixels:this.pixels.slice(),brightness:Number(q(".brightness").value)||100,experimental_confirmation:true});q(".error").textContent="Transfer completed; check curtain.";}
+      catch(err){q(".error").textContent=String(err);}
+      finally{button.disabled=false;button.textContent="Send to device (experimental)";}
     };
     const canvas=q("canvas");
     const paint=e=>{const rect=canvas.getBoundingClientRect();const x=Math.floor((e.clientX-rect.left)*20/rect.width),y=Math.floor((e.clientY-rect.top)*20/rect.height);if(x>=0&&x<20&&y>=0&&y<20){this.pixels[y*20+x]=this.paint;this.draw();}};
@@ -144,9 +152,9 @@ class HelloFairyCardEditor extends HTMLElement {
       this.append(this.form);
     }
     this.form.hass=this._hass;
-    this.form.schema=[{name:"entity",required:true,selector:{entity:{domain:"light"}}},{name:"name",selector:{text:{}}},...["model_entity","firmware_entity","matrix_entity"].map(name=>({name,selector:{entity:{domain:"sensor"}}})),{name:"speed_entity",selector:{entity:{domain:"number"}}},{name:"matrix_editor",selector:{boolean:{}}}];
+    this.form.schema=[{name:"entity",required:true,selector:{entity:{domain:"light"}}},{name:"name",selector:{text:{}}},...["model_entity","firmware_entity","matrix_entity"].map(name=>({name,selector:{entity:{domain:"sensor"}}})),{name:"speed_entity",selector:{entity:{domain:"number"}}},{name:"matrix_editor",selector:{boolean:{}}},{name:"address",selector:{text:{}}}];
     this.form.data=this.config;
-    this.form.computeLabel=s=>({entity:"Light",name:"Card title",model_entity:"Model sensor",firmware_entity:"Firmware sensor",matrix_entity:"Matrix sensor",speed_entity:"Animation speed",matrix_editor:"Show 20×20 local editor"})[s.name];
+    this.form.computeLabel=s=>({entity:"Light",name:"Card title",model_entity:"Model sensor",firmware_entity:"Firmware sensor",matrix_entity:"Matrix sensor",speed_entity:"Animation speed",matrix_editor:"Show 20×20 local editor",address:"Bluetooth address"})[s.name];
   }
 }
 if(!customElements.get("hello-fairy-card"))customElements.define("hello-fairy-card",HelloFairyCard);

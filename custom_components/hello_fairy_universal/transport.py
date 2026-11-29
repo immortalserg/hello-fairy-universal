@@ -33,7 +33,7 @@ _LOGGER = logging.getLogger(__name__)
 async def transact(
     device: BLEDevice,
     *,
-    write_command: bytes | None = None,
+    write_command: bytes | tuple[bytes, ...] | None = None,
     known_identity: DeviceIdentity | None = None,
 ) -> tuple[DeviceIdentity | None, LightStatus | None, int | None]:
     """Send at most one state-changing command, then read controller state."""
@@ -73,7 +73,12 @@ async def transact(
         if write_command is not None:
             # No transparent retries: sending an extra power/scene command might
             # have effects the controller cannot report unambiguously.
-            await send(write_command)
+            if isinstance(write_command, tuple):
+                for raw in write_command:
+                    await send(raw)
+                    await asyncio.sleep(0.05)
+            else:
+                await send(write_command)
         identity = known_identity
         if identity is None:
             await send(packet(0x00))

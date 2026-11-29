@@ -70,3 +70,26 @@ set_music:
       required: true
       selector:
         boolean:
+
+preview_image:
+  name: Experimental matrix preview
+  description: Send 400 RGB pixels without explicitly saving to flash.
+  fields:
+    address:
+      required: true
+      selector:
+        text:
+    pixels:
+      required: true
+      selector:
+        object:
+    brightness:
+      default: 100
+      selector:
+        number:
+          min: 1
+          max: 100
+    experimental_confirmation:
+      required: true
+      selector:
+        boolean:

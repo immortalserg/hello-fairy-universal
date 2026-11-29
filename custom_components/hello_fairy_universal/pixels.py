@@ -21,3 +21,21 @@ class Pattern:
         if any(not isinstance(c, str) or not _COLOR.fullmatch(c) for c in pixels):
             raise ValueError("Invalid RGB color")
         return cls(20, 20, b"".join(bytes.fromhex(c[1:]) for c in pixels))
+
+
+def preview_frames(pattern: Pattern, brightness: int = 100) -> tuple[bytes, ...]:
+    """Experimental static RGB preview, using zero-based LED addresses."""
+    from .protocol import packet
+    if len(pattern.rgb) != 1200 or not 1 <= brightness <= 100:
+        raise ValueError("Invalid matrix or brightness")
+    frames = [packet(0xD0, bytes((0, brightness, 0, 1))),
+              packet(0xD0, bytes((0, brightness, 0, 0)))]
+    # Three pixels per packet: fits even the default 20-byte ATT payload.
+    for start in range(0, 400, 3):
+        payload = bytearray((1,))
+        for index in range(start, min(start + 3, 400)):
+            payload.extend(index.to_bytes(2, "big"))
+            payload.extend(pattern.rgb[index * 3:index * 3 + 3])
+        frames.append(packet(0xDA, bytes(payload)))
+    frames.append(packet(0xD0, bytes((0, brightness, 0, 1))))
+    return tuple(frames)
