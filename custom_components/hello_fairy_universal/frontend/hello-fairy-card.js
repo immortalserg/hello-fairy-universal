@@ -43,7 +43,7 @@ class HelloFairyCard extends HTMLElement {
       <div class="line"><ha-icon icon="mdi:brightness-6"></ha-icon><input class="brightness" aria-label="Brightness" type="range" min="1" max="100"><span class="percent"></span></div>
       <div class="line"><label>RGB <input class="color" type="color" aria-label="Light color"></label></div>
       <div class="line scenes"><button class="prev" aria-label="Previous effect">‹</button><select class="effects" aria-label="Effect"></select><button class="next" aria-label="Next effect">›</button></div>
-      <div class="line speed-row"><ha-icon icon="mdi:speedometer"></ha-icon><input class="speed" type="range" min="0" max="100" aria-label="Animation speed"><span class="speed-value"></span></div><details class="drawing"><summary>20 × 20 · Pixel editor</summary><p class="hint">Local drawing preview only. Sending to the controller is not implemented.</p><div class="line"><input class="brush" type="color" value="#ff0000" aria-label="Brush color"><button class="clear">Clear</button><button class="export">Export JSON</button></div><canvas width="20" height="20"></canvas></details>
+      <div class="line speed-row"><ha-icon icon="mdi:speedometer"></ha-icon><input class="speed" type="range" min="0" max="100" aria-label="Animation speed"><span class="speed-value"></span></div><details class="drawing"><summary>20 × 20 · Pixel editor</summary><p class="hint">Local drawing preview only. Sending to the controller is not implemented.</p><div class="line"><input class="brush" type="color" value="#ff0000" aria-label="Brush color"><button class="clear">Clear</button><button class="export">Export JSON</button><button class="import">Import JSON</button><input class="file" type="file" accept=".json,application/json" hidden></div><canvas width="20" height="20"></canvas></details>
       <div class="error" role="alert"></div>
     </div></ha-card>`;
     const q = s => this.shadowRoot.querySelector(s);
@@ -65,6 +65,16 @@ class HelloFairyCard extends HTMLElement {
     q(".export").onclick=()=>{
       const url=URL.createObjectURL(new Blob([JSON.stringify({width:20,height:20,pixels:this.pixels})],{type:"application/json"}));
       const a=document.createElement("a");a.href=url;a.download="hello-fairy-pattern.json";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+    };
+    q(".import").onclick=()=>q(".file").click();
+    q(".file").onchange=async e=>{
+      try {
+        const file=e.target.files[0]; if(!file)return;
+        if(file.size>32768)throw new Error("Pattern file too large");
+        const pattern=JSON.parse(await file.text());
+        if(pattern.width!==20||pattern.height!==20||!Array.isArray(pattern.pixels)||pattern.pixels.length!==400||!pattern.pixels.every(c=>typeof c==="string"&&/^#[0-9a-f]{6}$/i.test(c)))throw new Error("Expected 400 RGB pixels in a 20×20 pattern");
+        this.pixels=pattern.pixels.slice();this.draw();q(".error").textContent="";
+      }catch(err){q(".error").textContent=String(err);}finally{e.target.value="";}
     };
     const canvas=q("canvas");
     const paint=e=>{const rect=canvas.getBoundingClientRect();const x=Math.floor((e.clientX-rect.left)*20/rect.width),y=Math.floor((e.clientY-rect.top)*20/rect.height);if(x>=0&&x<20&&y>=0&&y<20){this.pixels[y*20+x]=this.paint;this.draw();}};
