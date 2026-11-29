@@ -61,6 +61,8 @@ class FairyLight(CoordinatorEntity[FairyCoordinator], LightEntity):
             "firmware": identity.firmware,
             "matrix_dimensions": f"{identity.columns}×{identity.rows}",
             "led_count": identity.led_count,
+            "active_effect_number": self.coordinator.data.status.preset if self.coordinator.data.status else None,
+            "controller_mode": self.coordinator.data.status.mode if self.coordinator.data.status else None,
         }
 
     @property
@@ -130,13 +132,8 @@ class FairyLight(CoordinatorEntity[FairyCoordinator], LightEntity):
             hue, sat, _value = colorsys.rgb_to_hsv(red / 255, green / 255, blue / 255)
             raw = hsv_command(min(359, round(hue * 359)), round(sat * 1000), percent)
         elif brightness is not None:
-            previous = self.coordinator.data.status if self.coordinator.data else None
-            if previous and previous.mode == 2 and previous.preset:
-                raw = preset_command(previous.preset, percent)
-            elif previous and previous.hue is not None and previous.saturation is not None:
-                raw = hsv_command(previous.hue, previous.saturation, percent)
-            else:
-                raw = hsv_command(0, 0, percent)
+            await self.coordinator.set_brightness(percent)
+            return
         else:
             raw = power_command(True)
         await self.coordinator.command(raw)

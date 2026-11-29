@@ -210,3 +210,14 @@ def music_command(mode: int, auto: bool, sensitivity: int, brightness: int, hue:
         raise ValueError("Auto must be boolean")
     return packet(3, bytes((3, mode * 16 + int(auto), sensitivity)) +
                   b"".join(v.to_bytes(2, "big") for v in (brightness * 10, hue, saturation)))
+
+
+def brightness_command(status: LightStatus, percent: int) -> bytes:
+    """Preserve the actual controller mode; never guess a white color."""
+    if status.mode == 2 and status.preset:
+        return preset_command(status.preset, percent)
+    if status.mode == 1 and status.hue is not None and status.saturation is not None:
+        return hsv_command(status.hue, status.saturation, percent)
+    if status.mode == 3 and None not in (status.music_mode, status.music_auto, status.sensitivity, status.hue, status.saturation):
+        return music_command(status.music_mode, status.music_auto, status.sensitivity, percent, status.hue, status.saturation)
+    raise ValueError("Brightness change unsupported for current controller mode")

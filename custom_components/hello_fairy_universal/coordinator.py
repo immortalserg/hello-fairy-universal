@@ -35,7 +35,7 @@ class FairyCoordinator(DataUpdateCoordinator[Snapshot]):
             hass,
             _LOGGER,
             name=f"{DOMAIN}-{entry.entry_id}",
-            update_interval=timedelta(seconds=180),
+            update_interval=timedelta(seconds=30),
             config_entry=entry,
         )
         self.entry = entry
@@ -71,7 +71,7 @@ class FairyCoordinator(DataUpdateCoordinator[Snapshot]):
             hw_version=identity.model_id,
         )
 
-    async def _exchange(self, write_command: bytes | tuple[bytes, ...] | None) -> Snapshot:
+    async def _exchange(self, write_command: bytes | tuple[bytes, ...] | None, *, brightness_percent: int | None = None) -> Snapshot:
         self._check_ownership()
         device = self._device()
         if device is None:
@@ -80,7 +80,7 @@ class FairyCoordinator(DataUpdateCoordinator[Snapshot]):
             )
         try:
             identity, status, speed = await transact(
-                device, write_command=write_command, known_identity=self._identity
+                device, write_command=write_command, known_identity=self._identity, brightness_percent=brightness_percent
             )
         except (BleakError, OSError, TimeoutError, ConnectionError) as exc:
             raise UpdateFailed(f"Hello Fairy BLE communication failed: {exc}") from exc
@@ -100,9 +100,14 @@ class FairyCoordinator(DataUpdateCoordinator[Snapshot]):
             snapshot = await self._exchange(raw)
             self.async_set_updated_data(snapshot)
 
+    async def set_brightness(self, percent: int) -> None:
+        async with self._lock:
+            snapshot = await self._exchange(None, brightness_percent=percent)
+            self.async_set_updated_data(snapshot)
+
     def on_advertisement(self, _info, _change) -> None:
         now = asyncio.get_running_loop().time()
-        if self._lock.locked() or now - self._last_advertisement_refresh < 180:
+        if self._lock.locked() or now - self._last_advertisement_refresh < 30:
             return
         self._last_advertisement_refresh = now
         self.hass.async_create_task(self.async_request_refresh())

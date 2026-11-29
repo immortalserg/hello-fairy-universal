@@ -25,6 +25,7 @@ from .protocol import (
     parse_speed,
     speed_command,
     validate,
+    brightness_command,
 )
 
 
@@ -36,6 +37,7 @@ async def transact(
     *,
     write_command: bytes | tuple[bytes, ...] | None = None,
     known_identity: DeviceIdentity | None = None,
+    brightness_percent: int | None = None,
 ) -> tuple[DeviceIdentity | None, LightStatus | None, int | None]:
     """Send at most one state-changing command, then read controller state."""
     client: BleakClient = await establish_connection(
@@ -71,6 +73,12 @@ async def transact(
 
     try:
         await client.start_notify(NOTIFY_UUID, notification)
+        if brightness_percent is not None:
+            await send(packet(1))
+            current = await await_reply(parse_status)
+            if not isinstance(current, LightStatus):
+                raise ConnectionError("Cannot read current effect; brightness unchanged")
+            write_command = brightness_command(current, brightness_percent)
         if write_command is not None:
             # No transparent retries: sending an extra power/scene command might
             # have effects the controller cannot report unambiguously.
