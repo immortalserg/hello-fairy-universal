@@ -19,7 +19,7 @@ class HelloFairyCard extends HTMLElement {
     this.update();
   }
   async loadPreviews(){
-    try{const response=await fetch("/local/hello-fairy-previews.json");if(!response.ok)return;const data=await response.json();this.previews=Object.fromEntries(Object.entries(data).filter(([key,frames])=>/^\d+:\d+$/.test(key)&&Array.isArray(frames)&&frames.length<=32&&frames.every(f=>typeof f==="string"&&/^[0-9a-f]{2400}$/i.test(f))));this.shadowRoot.querySelector(".gallery-grid")?.removeAttribute("data-signature");this.update();}catch(e){}
+    try{const response=await fetch("/hello_fairy_universal/hello-fairy-previews.json?v=0.1.26");if(!response.ok)return;const data=await response.json();this.previews=Object.fromEntries(Object.entries(data).filter(([key,frames])=>/^\d+:\d+$/.test(key)&&Array.isArray(frames)&&frames.length<=32&&frames.every(f=>typeof f==="string"&&/^[0-9a-f]{2400}$/i.test(f))));this.shadowRoot.querySelector(".gallery-grid")?.removeAttribute("data-signature");this.update();}catch(e){}
   }
   disconnectedCallback(){clearInterval(this.previewTimer);this.shadowRoot.querySelector(".gallery-grid")?.removeAttribute("data-signature");}
   connectedCallback(){this.update();}
@@ -188,14 +188,14 @@ class HelloFairyCard extends HTMLElement {
       catch(err){q(".error").textContent=String(err);}
       finally{button.disabled=false;button.textContent="Send image (experimental)";}
     };
-    const canvas=q("canvas");
+    const canvas=q(".drawing canvas");
     const paint=e=>{const rect=canvas.getBoundingClientRect();const x=Math.floor((e.clientX-rect.left)*20/rect.width),y=Math.floor((e.clientY-rect.top)*20/rect.height);if(x>=0&&x<20&&y>=0&&y<20){this.pixels[y*20+x]=this.paint;this.draw();}};
     canvas.onpointerdown=e=>{canvas.setPointerCapture(e.pointerId);paint(e);};
     canvas.onpointermove=e=>{if(canvas.hasPointerCapture(e.pointerId))paint(e);};
     this.draw();this.update();
   }
   draw() {
-    const ctx=this.shadowRoot.querySelector("canvas")?.getContext("2d");
+    const ctx=this.shadowRoot.querySelector(".drawing canvas")?.getContext("2d");
     if(!ctx)return;
     this.pixels.forEach((color,i)=>{ctx.fillStyle=color;ctx.fillRect(i%20,Math.floor(i/20),1,1);});
   }
@@ -208,7 +208,7 @@ class HelloFairyCard extends HTMLElement {
     q(".name").textContent=this.config.name||a.friendly_name||this.config.entity;
     const meta=[a.model,a.firmware,a.matrix_dimensions].filter(Boolean);
     for(const key of ["model_entity","firmware_entity","matrix_entity"]){const v=this._hass.states[this.config[key]]?.state;if(v&&!["unknown","unavailable"].includes(v))meta.push(v);}
-    q(".meta").textContent=available?[...new Set(meta),"Card 0.1.25"].join(" · "):"Unavailable";
+    q(".meta").textContent=available?[...new Set(meta),"Card 0.1.26"].join(" · "):"Unavailable";
     q(".power").classList.toggle("on",state?.state==="on");
     q(".power").setAttribute("aria-pressed",String(state?.state==="on"));
     const pct=Math.round((a.brightness??255)*100/255);

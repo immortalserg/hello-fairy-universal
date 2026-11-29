@@ -53,3 +53,7 @@ matrix_editor: true
 ```
 
 The optional pixel editor is local only: it can paint, clear and export a 20×20 JSON pattern, but cannot upload to the controller yet. Effect names are currently numeric placeholders.
+
+## Preview artwork
+
+Preset pixel artwork originates from the Hello Fairy mobile application; rights remain with the respective copyright holders. See [ASSET_CREDITS.md](ASSET_CREDITS.md). The MIT software license does not cover third-party artwork.
