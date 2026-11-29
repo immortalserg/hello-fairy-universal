@@ -1,0 +1,24 @@
+set_countdown:
+  name: Set experimental countdown
+  description: Send a countdown to a compatible curtain. Hardware behavior is not yet verified.
+  fields:
+    address:
+      required: true
+      selector:
+        text:
+    seconds:
+      required: true
+      selector:
+        number:
+          min: 1
+          max: 86400
+          mode: box
+          unit_of_measurement: s
+    turn_on:
+      required: true
+      selector:
+        boolean:
+    experimental_confirmation:
+      required: true
+      selector:
+        boolean:
