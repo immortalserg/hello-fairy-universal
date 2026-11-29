@@ -42,6 +42,7 @@ class FairyCoordinator(DataUpdateCoordinator[Snapshot]):
         self.address: str = entry.data[CONF_ADDRESS]
         self._lock = asyncio.Lock()
         self._identity: DeviceIdentity | None = None
+        self._last_advertisement_refresh = 0.0
 
     def _check_ownership(self) -> None:
         for entry in self.hass.config_entries.async_entries("hello_fairy_ble"):
@@ -100,4 +101,8 @@ class FairyCoordinator(DataUpdateCoordinator[Snapshot]):
             self.async_set_updated_data(snapshot)
 
     def on_advertisement(self, _info, _change) -> None:
+        now = asyncio.get_running_loop().time()
+        if self._lock.locked() or now - self._last_advertisement_refresh < 180:
+            return
+        self._last_advertisement_refresh = now
         self.hass.async_create_task(self.async_request_refresh())
