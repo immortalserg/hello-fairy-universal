@@ -33,6 +33,16 @@ class ProtocolTest(unittest.TestCase):
         self.assertEqual(protocol.power_command(True), bytes.fromhex("aa020101ae"))
         self.assertEqual(protocol.packet(0x0c, bytes((50,))), bytes.fromhex("aa0c0132e9"))
 
+    def test_countdown(self):
+        self.assertEqual(protocol.countdown_command(30, False), bytes.fromhex("aa04050000001e00d1"))
+        self.assertEqual(protocol.countdown_command(30, True), bytes.fromhex("aa04050000001e01d2"))
+        self.assertEqual(protocol.parse_countdown(protocol.packet(4, bytes.fromhex("0000001e"))), 30)
+        self.assertIsNone(protocol.parse_countdown(protocol.packet(4, b"\xff" * 4)))
+        self.assertIsNone(protocol.parse_countdown(protocol.packet(4, b"\x00")))
+        for duration in (0, -1, 2**31, 1.5, True):
+            with self.assertRaises(ValueError):
+                protocol.countdown_command(duration, False)
+
     def test_speed(self):
         self.assertEqual(protocol.speed_command(), bytes.fromhex("aa0c00b6"))
         self.assertEqual(protocol.speed_command(50), bytes.fromhex("aa0c0132e9"))

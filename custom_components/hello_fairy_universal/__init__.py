@@ -43,6 +43,10 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
 
 async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     if await hass.config_entries.async_unload_platforms(entry, PLATFORMS):
-        entry.async_unload()
+        if not any(
+            other.entry_id != entry.entry_id and other.state.value == "loaded"
+            for other in hass.config_entries.async_entries(DOMAIN)
+        ):
+            hass.services.async_remove(DOMAIN, "set_countdown")
         return True
     return False
