@@ -55,6 +55,17 @@
       "matrix": {
         "name": "Matrix dimensions"
       }
+    },
+    "button": {
+      "previous_effect": {
+        "name": "Previous effect"
+      },
+      "next_effect": {
+        "name": "Next effect"
+      },
+      "refresh": {
+        "name": "Refresh status"
+      }
     }
   }
 }

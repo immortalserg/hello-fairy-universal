@@ -11,7 +11,7 @@ from .const import DOMAIN
 from .coordinator import FairyCoordinator
 from .frontend import async_register_card
 
-PLATFORMS = [Platform.LIGHT, Platform.SENSOR, Platform.NUMBER]
+PLATFORMS = [Platform.LIGHT, Platform.SENSOR, Platform.NUMBER, Platform.BUTTON]
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
