@@ -171,3 +171,20 @@ def parse_speed(raw: bytes) -> int | None:
         if value <= 100:
             return value
     return None
+
+
+def countdown_command(seconds: int, turn_on: bool) -> bytes:
+    """Encode a positive countdown; cancellation is not yet verified."""
+    if type(seconds) is not int or not 1 <= seconds <= 0x7fffffff:
+        raise ValueError("Countdown must be a positive signed 32-bit duration")
+    if type(turn_on) is not bool:
+        raise ValueError("Countdown action must be boolean")
+    return packet(4, seconds.to_bytes(4, "big") + bytes((int(turn_on),)))
+
+
+def parse_countdown(raw: bytes) -> int | None:
+    frame = validate(raw)
+    if frame is None or frame[0] != 4 or len(frame[1]) < 4:
+        return None
+    value = int.from_bytes(frame[1][:4], "big", signed=True)
+    return value if value >= 0 else None
