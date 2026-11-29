@@ -2,6 +2,17 @@
   "config": {
     "step": {
       "user": {
+        "title": "Add Hello Fairy",
+        "menu_options": {
+          "discover": "Find Bluetooth devices",
+          "manual": "Enter address manually"
+        }
+      },
+      "bluetooth_confirm": {
+        "title": "Hello Fairy device discovered",
+        "description": "Add the detected Bluetooth device?"
+      },
+      "manual": {
         "title": "Add Hello Fairy device",
         "description": "Enter the Bluetooth address. The light must be powered and visible to Home Assistant's Bluetooth adapter or proxy.",
         "data": {
@@ -9,16 +20,22 @@
           "name": "Device name"
         }
       },
-      "bluetooth_confirm": {
-        "title": "Hello Fairy device discovered",
-        "description": "Add the detected Bluetooth device?"
+      "discover": {
+        "title": "Discovered devices",
+        "description": "Select a device. If missing, power it on, close the phone app and refresh the list.",
+        "data": {
+          "address": "Device"
+        }
       }
     },
     "error": {
-      "invalid_address": "Enter a Bluetooth MAC address"
+      "invalid_address": "Enter a Bluetooth MAC address",
+      "device_disappeared": "Device no longer visible. Refresh the list."
     },
     "abort": {
-      "already_configured": "This device is already configured"
+      "already_configured": "This device is already configured",
+      "not_supported": "Unsupported device",
+      "already_configured_elsewhere": "Device is already managed by another Hello Fairy integration"
     }
   },
   "entity": {

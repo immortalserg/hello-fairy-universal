@@ -2,6 +2,17 @@
   "config": {
     "step": {
       "user": {
+        "title": "Добавить Hello Fairy",
+        "menu_options": {
+          "discover": "Поиск Bluetooth-устройств",
+          "manual": "Ввести адрес вручную"
+        }
+      },
+      "bluetooth_confirm": {
+        "title": "Устройство Hello Fairy найдено",
+        "description": "Добавить обнаруженное Bluetooth-устройство?"
+      },
+      "manual": {
         "title": "Добавить устройство Hello Fairy",
         "description": "Укажите Bluetooth-адрес устройства. Оно должно быть включено и видно через Bluetooth или ESPHome Bluetooth Proxy.",
         "data": {
@@ -9,16 +20,22 @@
           "name": "Название устройства"
         }
       },
-      "bluetooth_confirm": {
-        "title": "Устройство Hello Fairy найдено",
-        "description": "Добавить обнаруженное Bluetooth-устройство?"
+      "discover": {
+        "title": "Найденные устройства",
+        "description": "Выберите устройство из списка. Если его нет, включите гирлянду, закройте приложение телефона и обновите список.",
+        "data": {
+          "address": "Устройство"
+        }
       }
     },
     "error": {
-      "invalid_address": "Введите корректный Bluetooth MAC-адрес"
+      "invalid_address": "Введите корректный Bluetooth MAC-адрес",
+      "device_disappeared": "Устройство больше не обнаруживается. Обновите список."
     },
     "abort": {
-      "already_configured": "Устройство уже настроено"
+      "already_configured": "Устройство уже настроено",
+      "not_supported": "Неподдерживаемое устройство",
+      "already_configured_elsewhere": "Устройство уже используется другой интеграцией Hello Fairy"
     }
   },
   "entity": {
