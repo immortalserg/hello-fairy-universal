@@ -104,3 +104,23 @@ def async_register_services(hass):
         vol.Optional("direction",default="fixed"): vol.In(["fixed","up","down","left","right","flash"]),
         vol.Optional("brightness",default=100): vol.All(int,vol.Range(min=15,max=100)),
     }))
+
+    async def show_clock(call):
+        from datetime import datetime, timezone
+        from zoneinfo import ZoneInfoNotFoundError
+        from .clock import clock_sync, clock_scene
+        coordinator = get_coordinator(call)
+        if coordinator.data.identity.firmware != "4.7.2":
+            raise HomeAssistantError("Clock requires verified firmware 4.7.2")
+        try:
+            sync = clock_sync(datetime.now(timezone.utc), call.data.get("timezone") or hass.config.time_zone)
+        except (ValueError, ZoneInfoNotFoundError) as exc:
+            raise HomeAssistantError("Invalid time zone") from exc
+        await coordinator.command(sync)
+        await coordinator.command(clock_scene(call.data["brightness"]))
+
+    hass.services.async_register(DOMAIN, "show_clock", show_clock, schema=vol.Schema({
+        vol.Required("address"): str,
+        vol.Optional("timezone"): str,
+        vol.Optional("brightness", default=100): vol.All(int, vol.Range(min=15,max=100)),
+    }))
