@@ -93,3 +93,105 @@ preview_image:
       required: true
       selector:
         boolean:
+
+select_image:
+  name: Select preset image
+  description: Display a catalog effect on a compatible curtain.
+  fields:
+    address:
+      required: true
+      selector:
+        text:
+    group:
+      default: 1
+      selector:
+        number:
+          min: 1
+          max: 15
+          mode: box
+    effect:
+      required: true
+      selector:
+        number:
+          min: 1
+          max: 28
+          mode: box
+    speed:
+      default: 50
+      selector:
+        number:
+          min: 0
+          max: 100
+    direction:
+      default: fixed
+      selector:
+        select:
+          options: [fixed, up, down, left, right, flash]
+    brightness:
+      default: 100
+      selector:
+        number:
+          min: 15
+          max: 100
+show_clock:
+  name: Show clock
+  description: Synchronize time and select the clock scene on firmware 4.7.2.
+  fields:
+    address:
+      required: true
+      selector:
+        text:
+    timezone:
+      selector:
+        text:
+    brightness:
+      default: 100
+      selector:
+        number:
+          min: 15
+          max: 100
+show_text:
+  name: Show text glyphs
+  description: Display pre-rendered 16 by 16 glyphs. Use the card to enter plain text.
+  fields:
+    address:
+      required: true
+      selector:
+        text:
+    glyphs:
+      required: true
+      selector:
+        object:
+    mode:
+      default: 0
+      selector:
+        number:
+          min: 0
+          max: 5
+          mode: box
+    brightness:
+      default: 100
+      selector:
+        number:
+          min: 15
+          max: 100
+    speed:
+      default: 50
+      selector:
+        number:
+          min: 0
+          max: 100
+    foreground:
+      default: 255
+      selector:
+        number:
+          min: 0
+          max: 255
+          mode: box
+    background:
+      default: 254
+      selector:
+        number:
+          min: 0
+          max: 255
+          mode: box

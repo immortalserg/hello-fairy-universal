@@ -44,3 +44,28 @@ Language: auto, en, ru, fr, de, lb. Effect view: list or gallery. Gallery column
 Independently developed software is licensed under [MIT](LICENSE). Preset artwork originates from the Hello Fairy mobile application and is converted into pixel frame data. Rights remain with the respective copyright holders; the MIT license does not cover third-party artwork. See [ASSET_CREDITS.md](ASSET_CREDITS.md).
 
 This project is not affiliated with the manufacturer.
+
+## Automation actions
+
+All actions use the `hello_fairy_universal` domain and require the device Bluetooth address.
+
+| Action | Purpose |
+| --- | --- |
+| select_image | Catalog group and effect, speed, direction, brightness |
+| show_clock | Synchronize clock using HA time zone or explicit IANA zone |
+| show_text | Render pre-encoded glyphs; use the card for plain text |
+| preview_image | Upload 400 RGB pixels, experimental confirmation required |
+| set_countdown | Experimental countdown, confirmation required |
+| set_music | Experimental music settings, confirmation required |
+
+Example:
+
+```yaml
+action: hello_fairy_universal.select_image
+data:
+  address: "AA:BB:CC:DD:EE:FF"
+  group: 1
+  effect: 2
+  speed: 50
+  brightness: 100
+```
